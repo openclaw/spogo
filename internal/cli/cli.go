@@ -36,6 +36,7 @@ type CLI struct {
 	Shuffle ShuffleCmd `kong:"cmd,help='Toggle shuffle.'"`
 	Repeat  RepeatCmd  `kong:"cmd,help='Set repeat mode.'"`
 	Status  StatusCmd  `kong:"cmd,help='Playback status.'"`
+	Watch   WatchCmd   `kong:"cmd,help='Watch playback changes and optionally append a local log.'"`
 
 	Queue   QueueCmd   `kong:"cmd,help='Queue operations.'"`
 	Library LibraryCmd `kong:"cmd,help='Library operations.'"`
