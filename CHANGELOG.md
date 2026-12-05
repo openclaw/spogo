@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.13.3 - 2026-12-05
 
 **Highlights:** Restore Spotify playlist and library operations after the Web API migration, and fix the reachable Go HTTP-server vulnerability GO-2026-6859.
