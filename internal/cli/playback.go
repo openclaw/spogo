@@ -105,9 +105,11 @@ func (cmd *PlayCmd) Run(ctx *app.Context) error {
 			return err
 		}
 	}
+	logCommand := capturePlaybackCommand(ctx, cmdCtx, "play", uri)
 	if err := client.Play(cmdCtx, uri); err != nil {
 		return err
 	}
+	logCommand()
 	return emitOK(ctx, nil, "Playback started")
 }
 
@@ -116,9 +118,11 @@ func (cmd *PauseCmd) Run(ctx *app.Context) error {
 	if err != nil {
 		return err
 	}
+	logCommand := capturePlaybackCommand(ctx, cmdCtx, "pause", "")
 	if err := client.Pause(cmdCtx); err != nil {
 		return err
 	}
+	logCommand()
 	return emitOK(ctx, nil, "Playback paused")
 }
 
@@ -127,9 +131,11 @@ func (cmd *NextCmd) Run(ctx *app.Context) error {
 	if err != nil {
 		return err
 	}
+	logCommand := capturePlaybackCommand(ctx, cmdCtx, "skip_next", "")
 	if err := client.Next(cmdCtx); err != nil {
 		return err
 	}
+	logCommand()
 	return emitOK(ctx, nil, "Skipped to next")
 }
 
@@ -138,9 +144,11 @@ func (cmd *PrevCmd) Run(ctx *app.Context) error {
 	if err != nil {
 		return err
 	}
+	logCommand := capturePlaybackCommand(ctx, cmdCtx, "skip_previous", "")
 	if err := client.Previous(cmdCtx); err != nil {
 		return err
 	}
+	logCommand()
 	return emitOK(ctx, nil, "Skipped to previous")
 }
 
