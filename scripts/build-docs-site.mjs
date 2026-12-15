@@ -413,7 +413,6 @@ function homeHero(page) {
     : "quickstart.html";
   const capabilities = ["Search", "Playback", "Library", "Playlists", "Queue", "Devices", "Connect", "Web", "AppleScript"];
   const tagline = escapeHtml(productTagline);
-  // Highlight "terminal" with a gradient accent span.
   const highlighted = tagline.replace(
     /(terminal)/i,
     '<span class="accent">$1</span>',
