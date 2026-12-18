@@ -67,6 +67,7 @@ spogo auth import --browser chrome --browser-profile "Profile 1"
 spogo search track "weezer" --limit 5
 spogo play spotify:track:7hQJA50XrCWABAu5v6QZ4i
 spogo status
+spogo watch --json                           # stream playback changes
 ```
 
 ## Usage

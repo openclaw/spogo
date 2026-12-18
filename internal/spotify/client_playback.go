@@ -35,6 +35,47 @@ func (c *Client) Playback(ctx context.Context) (PlaybackStatus, error) {
 	return status, nil
 }
 
+type PlaybackObserver interface {
+	PlaybackSample(context.Context) (PlaybackSample, error)
+}
+
+// PlaybackSample is the lightweight, unhydrated account-wide player state
+// used by a long-lived observer. A nil PrivateSession is not permission to log.
+type PlaybackSample struct {
+	Item           Item
+	Device         Device
+	IsPlaying      bool
+	ProgressMS     int
+	TimestampMS    int64
+	PrivateSession *bool
+}
+
+func (c *Client) PlaybackSample(ctx context.Context) (PlaybackSample, error) {
+	// Use a pointer for progress: Spotify distinguishes null from the start.
+	var raw struct {
+		playbackResponse
+		ProgressMS *int `json:"progress_ms"`
+	}
+	if err := c.get(ctx, "/me/player", nil, &raw); err != nil {
+		if errors.Is(err, ErrNoContent) {
+			return PlaybackSample{}, nil
+		}
+		return PlaybackSample{}, err
+	}
+	item := mapTrack(raw.Item)
+	if raw.Item.URI == "" && raw.Item.ID != "" {
+		item.URI = "spotify:track:" + raw.Item.ID
+	}
+	progress := -1
+	if raw.ProgressMS != nil {
+		progress = *raw.ProgressMS
+	}
+	return PlaybackSample{
+		Item: item, Device: mapDevice(raw.Device), IsPlaying: raw.IsPlaying,
+		ProgressMS: progress, TimestampMS: raw.TimestampMS, PrivateSession: raw.Device.PrivateSession,
+	}, nil
+}
+
 func (c *Client) Play(ctx context.Context, uri string) error {
 	payload := map[string]any{}
 	if uri != "" {

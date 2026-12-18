@@ -42,6 +42,34 @@ func (c *Context) Spotify() (spotify.API, error) {
 	return client, nil
 }
 
+// PlaybackObserver picks a remote, non-hydrating state reader rather than
+// using local AppleScript, which cannot report Spotify private sessions.
+func (c *Context) PlaybackObserver() (spotify.PlaybackObserver, error) {
+	if observer, ok := c.spotifyClient.(spotify.PlaybackObserver); ok {
+		return observer, nil
+	}
+	source, err := c.cookieSource()
+	if err != nil {
+		return nil, err
+	}
+	engine := c.engine()
+	switch engine {
+	case engineConnect, engineWeb, engineAuto:
+	case engineAppleScript:
+		return nil, errors.New("playback watch requires a remote engine (connect or web)")
+	default:
+		return nil, fmt.Errorf("unknown engine %q (use auto, web, connect, or applescript)", engine)
+	}
+	web, err := c.newWebClient(source)
+	if err != nil {
+		return nil, err
+	}
+	if engine == engineWeb || c.auth() == authOAuth {
+		return web, nil
+	}
+	return c.newConnectClient(source, web)
+}
+
 func (c *Context) buildSpotifyClient(source cookies.Source) (spotify.API, error) {
 	switch c.engine() {
 	case engineConnect:

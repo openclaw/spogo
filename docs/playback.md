@@ -96,6 +96,57 @@ JSON shape includes `is_playing`, `progress_ms`, `device`, `item`, `repeat`, `sh
 spogo status --json | jq -r '.item.name + " — " + (.item.artists|join(", "))'
 ```
 
+## watch
+
+Watch the account's active Spotify Connect playback, including changes made
+on an iPhone or another player. This is opt-in. It uses Connect by default,
+or the Web playback-state endpoint with `--engine web` or OAuth. It does not
+start or control playback, and does not support the local AppleScript engine.
+
+```bash
+spogo watch                                        # human-readable events
+spogo watch --json                                 # one NDJSON event per line
+spogo watch --duration 30s --interval 2s --json    # bounded test run
+spogo watch --log "$HOME/spotify-playback.ndjson"    # append private local file
+```
+
+The default interval is 5 seconds, minimum 2 seconds. Stop with Ctrl-C.
+The first visible state (and the first after a gap or device handoff) is a
+`snapshot`, not a claimed play. Subsequent samples can produce `pause`,
+`resume`, `track_changed`, and `skip_likely`. An early track change is marked
+`skip_likely` only when the prior track was playing and could not reasonably
+have ended yet. That could also be a manual selection; the state endpoint does
+not expose the button that was tapped. Private or unknown-privacy playback is
+not logged and breaks the comparison baseline. The watcher honors rate-limit
+cooldowns and writes warnings to stderr.
+
+For successful **spogo commands** as well as observed player activity, use
+the same opt-in file in the environment of the watcher and of each command:
+
+```bash
+export SPOGO_PLAYBACK_LOG="$HOME/spotify-playback.ndjson"
+spogo watch --quiet  # leave running in this terminal
+# In another shell with the same environment variable:
+spogo play spotify:track:7hQJA50XrCWABAu5v6QZ4i
+spogo pause
+spogo next
+```
+
+`source: "command"` means spogo's playback request succeeded; it is distinct
+from any corresponding `source: "observed"` change. For play, an explicit
+target is also recorded as `requested_uri`, separate from the observed song.
+Command records are best-effort and require readable, non-private playback
+on the intended device; logging failures do not retry or fail a successful
+playback action. Use the two sources separately when counting events.
+
+The log remains local, is never uploaded, and is created with owner-only
+permissions on Unix-like systems. It contains song names, device names, and
+timestamps, not credentials. There is no always-on service, upload, or
+reconstruction of events outside the sampling window. A fast pause and resume,
+rapid skips, offline listening, or an unchanged repeat can be invisible between
+polls. Spotify's `spogo user history` is a separate source for recently played
+tracks; it is not a pause/skip history.
+
 ## Targeting a specific device
 
 Use `device set` to select a device before playback controls. The Web API accepts a device ID via `--device`; Connect uses that selector for `play` when no device is active. See [Devices](devices.md).

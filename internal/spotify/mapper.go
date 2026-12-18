@@ -133,7 +133,7 @@ func mapEpisode(e episodeItem) Item {
 }
 
 func mapDevice(d deviceItem) Device {
-	return Device(d)
+	return Device{ID: d.ID, Name: d.Name, Type: d.Type, Volume: d.Volume, Active: d.Active, Restricted: d.Restricted}
 }
 
 func artistNames(artists []artistRef) []string {
