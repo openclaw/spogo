@@ -7,7 +7,7 @@ import (
 )
 
 type fallbackClient struct {
-	web     API
+	API     // Web API by default. Override only operations with a Connect fallback.
 	connect API
 }
 
@@ -16,7 +16,7 @@ type artistTopTracksAPI interface {
 }
 
 func NewPlaybackFallbackClient(web API, connect API) API {
-	return &fallbackClient{web: web, connect: connect}
+	return &fallbackClient{API: web, connect: connect}
 }
 
 func (c *fallbackClient) shouldFallback(err error) bool {
@@ -25,7 +25,7 @@ func (c *fallbackClient) shouldFallback(err error) bool {
 }
 
 func fallbackCall[T any](c *fallbackClient, fn func(API) (T, error)) (T, error) {
-	res, err := fn(c.web)
+	res, err := fn(c.API)
 	if err == nil || c.connect == nil || !c.shouldFallback(err) {
 		return res, err
 	}
@@ -34,7 +34,7 @@ func fallbackCall[T any](c *fallbackClient, fn func(API) (T, error)) (T, error) 
 }
 
 func fallbackVoid(c *fallbackClient, fn func(API) error) error {
-	err := fn(c.web)
+	err := fn(c.API)
 	if err == nil || c.connect == nil || !c.shouldFallback(err) {
 		return err
 	}
@@ -48,7 +48,7 @@ func (c *fallbackClient) Search(ctx context.Context, kind, query string, limit, 
 }
 
 func (c *fallbackClient) ArtistTopTracks(ctx context.Context, id string, limit int) ([]Item, error) {
-	web, ok := c.web.(artistTopTracksAPI)
+	web, ok := c.API.(artistTopTracksAPI)
 	if !ok {
 		return nil, ErrUnsupported
 	}
@@ -177,38 +177,6 @@ func (c *fallbackClient) Queue(ctx context.Context) (Queue, error) {
 	})
 }
 
-func (c *fallbackClient) LibraryTracks(ctx context.Context, limit, offset int) ([]Item, int, error) {
-	return c.web.LibraryTracks(ctx, limit, offset)
-}
-
-func (c *fallbackClient) LibraryAlbums(ctx context.Context, limit, offset int) ([]Item, int, error) {
-	return c.web.LibraryAlbums(ctx, limit, offset)
-}
-
-func (c *fallbackClient) LibraryModify(ctx context.Context, kind string, ids []string, method string) error {
-	return c.web.LibraryModify(ctx, kind, ids, method)
-}
-
-func (c *fallbackClient) FollowArtists(ctx context.Context, ids []string, method string) error {
-	return c.web.FollowArtists(ctx, ids, method)
-}
-
-func (c *fallbackClient) FollowedArtists(ctx context.Context, limit int, after string) ([]Item, int, string, error) {
-	return c.web.FollowedArtists(ctx, limit, after)
-}
-
-func (c *fallbackClient) Playlists(ctx context.Context, limit, offset int) ([]Item, int, error) {
-	return c.web.Playlists(ctx, limit, offset)
-}
-
-func (c *fallbackClient) PlaylistTracks(ctx context.Context, id string, limit, offset int) ([]Item, int, error) {
-	return c.web.PlaylistTracks(ctx, id, limit, offset)
-}
-
-func (c *fallbackClient) CreatePlaylist(ctx context.Context, name string, public, collaborative bool) (Item, error) {
-	return c.web.CreatePlaylist(ctx, name, public, collaborative)
-}
-
 func (c *fallbackClient) AddTracks(ctx context.Context, playlistID string, uris []string) error {
 	return fallbackVoid(c, func(api API) error {
 		return api.AddTracks(ctx, playlistID, uris)
@@ -219,18 +187,6 @@ func (c *fallbackClient) RemoveTracks(ctx context.Context, playlistID string, ur
 	return fallbackVoid(c, func(api API) error {
 		return api.RemoveTracks(ctx, playlistID, uris)
 	})
-}
-
-func (c *fallbackClient) FollowPlaylist(ctx context.Context, id string) error {
-	return c.web.FollowPlaylist(ctx, id)
-}
-
-func (c *fallbackClient) UnfollowPlaylist(ctx context.Context, id string) error {
-	return c.web.UnfollowPlaylist(ctx, id)
-}
-
-func (c *fallbackClient) IsFollowingPlaylist(ctx context.Context, id string) (bool, error) {
-	return c.web.IsFollowingPlaylist(ctx, id)
 }
 
 func (c *fallbackClient) GetUsersTopTracks(ctx context.Context, timeRange string, limit, offset int) (TopTracksResult, error) {

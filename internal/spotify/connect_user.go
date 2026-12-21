@@ -2,7 +2,6 @@ package spotify
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -25,7 +24,7 @@ type recentlyPlayedContext struct {
 	LastPlayedTrackURI string `json:"lastPlayedTrackUri"`
 }
 
-func (c *ConnectClient) userTopTracks(ctx context.Context, timeRange string, limit, offset int) (TopTracksResult, error) {
+func (c *ConnectClient) GetUsersTopTracks(ctx context.Context, timeRange string, limit, offset int) (TopTracksResult, error) {
 	vars := map[string]any{
 		"includeTopArtists": false,
 		"topArtistsInput": map[string]any{
@@ -95,7 +94,7 @@ func extractUserTopTracks(payload map[string]any) ([]Item, int) {
 	return items, total
 }
 
-func (c *ConnectClient) recentlyPlayed(ctx context.Context, limit int, after, before int64) (RecentlyPlayedResult, error) {
+func (c *ConnectClient) GetRecentlyPlayed(ctx context.Context, limit int, after, before int64) (RecentlyPlayedResult, error) {
 	if limit <= 0 {
 		limit = recentlyPlayedPage
 	}
@@ -267,28 +266,5 @@ func (c *ConnectClient) connectGet(ctx context.Context, requestURL string, dest 
 	if err != nil {
 		return err
 	}
-	applyRequestHeaders(req, requestHeaders{
-		AccessToken:   auth.AccessToken,
-		ClientToken:   auth.ClientToken,
-		ClientVersion: auth.ClientVersion,
-		Accept:        "application/json",
-		Language:      c.language,
-		AppPlatform:   defaultSpotifyAppPlatform,
-	})
-	client := c.searchClient
-	if client == nil {
-		client = c.client
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return apiErrorFromResponse(resp)
-	}
-	if dest == nil {
-		return nil
-	}
-	return json.NewDecoder(resp.Body).Decode(dest)
+	return c.doConnectJSON(req, auth, dest)
 }

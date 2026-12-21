@@ -159,40 +159,12 @@ func (c *ConnectClient) registerDevice(ctx context.Context, auth connectAuth, co
 		"client_version":            connectVersion(auth),
 		"volume":                    65535,
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, trackPlaybackBase+"/devices", encodeJSON(payload))
-	if err != nil {
-		return err
-	}
-	applyRequestHeaders(req, requestHeaders{
-		AccessToken:   auth.AccessToken,
-		ClientToken:   auth.ClientToken,
-		ClientVersion: connectVersion(auth),
-		ContentType:   "application/json",
-		AppPlatform:   defaultSpotifyAppPlatform,
-	})
-	resp, err := c.client.Do(req)
-	if err != nil {
-		c.invalidateCommandRoute()
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		c.invalidateCommandRoute()
-		return apiErrorFromResponse(resp)
-	}
-	return nil
+	return c.doConnectCommand(ctx, auth, http.MethodPost, trackPlaybackBase+"/devices", payload)
 }
 
 func (c *ConnectClient) sendPlayerCommand(ctx context.Context, state connectState, endpoint string, payload map[string]any) error {
 	if payload == nil {
-		payload = map[string]any{
-			"command": map[string]any{
-				"endpoint": endpoint,
-				"logging_params": map[string]any{
-					"command_id": randomHex(32),
-				},
-			},
-		}
+		payload = playerCommand(endpoint, nil)
 	}
 	fromID := state.originDeviceID
 	if fromID == "" {
@@ -219,6 +191,10 @@ func (c *ConnectClient) sendConnectRequest(ctx context.Context, method, url stri
 	if err != nil {
 		return err
 	}
+	return c.doConnectCommand(ctx, auth, method, url, payload)
+}
+
+func (c *ConnectClient) doConnectCommand(ctx context.Context, auth connectAuth, method, url string, payload map[string]any) error {
 	req, err := http.NewRequestWithContext(ctx, method, url, encodeJSON(payload))
 	if err != nil {
 		return err

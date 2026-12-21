@@ -31,9 +31,6 @@ func (cmd *QueueAddCmd) Run(ctx *app.Context) error {
 	if err != nil {
 		return err
 	}
-	if res.URI == "" {
-		return fmt.Errorf("invalid track")
-	}
 	if err := client.QueueAdd(cmdCtx, res.URI); err != nil {
 		return err
 	}

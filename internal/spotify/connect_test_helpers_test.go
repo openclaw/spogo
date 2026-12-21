@@ -2,6 +2,8 @@ package spotify
 
 import (
 	"net/http"
+	"sync"
+	"testing"
 	"time"
 )
 
@@ -35,4 +37,36 @@ func attachConnectCacheForTests(client *ConnectClient, path string) {
 	cache := newConnectCacheStore(path)
 	client.cache = cache
 	client.session.cache = cache
+}
+
+// Hold the first request until another worker arrives. A sleep can elapse
+// before a second worker is scheduled on a busy runner.
+func requestOverlap(t *testing.T, limit int) func() func() {
+	t.Helper()
+	var mu sync.Mutex
+	active := 0
+	overlap := make(chan struct{})
+	var release sync.Once
+	return func() func() {
+		mu.Lock()
+		active++
+		if active > limit {
+			t.Errorf("got %d concurrent requests, limit %d", active, limit)
+		}
+		if active >= 2 {
+			release.Do(func() { close(overlap) })
+		}
+		mu.Unlock()
+		select {
+		case <-overlap:
+		case <-time.After(5 * time.Second):
+			t.Error("requests did not overlap")
+			release.Do(func() { close(overlap) })
+		}
+		return func() {
+			mu.Lock()
+			active--
+			mu.Unlock()
+		}
+	}
 }

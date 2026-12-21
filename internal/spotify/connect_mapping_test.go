@@ -382,7 +382,7 @@ func TestExtractPlaylistDoesNotLeakNestedTrackAlbum(t *testing.T) {
 			},
 		},
 	}
-	item, ok := extractItemFromPayload(payload, "playlist")
+	item, ok := extractRequestedItemFromPayload(payload, "playlist", "")
 	if !ok {
 		t.Fatalf("expected playlist")
 	}
@@ -421,7 +421,7 @@ func TestExtractItemFromPayloadPrefersTrackUnion(t *testing.T) {
 			},
 		},
 	}
-	item, ok := extractItemFromPayload(payload, "track")
+	item, ok := extractRequestedItemFromPayload(payload, "track", "")
 	if !ok {
 		t.Fatalf("expected item")
 	}
@@ -514,12 +514,11 @@ func TestHelperFinds(t *testing.T) {
 	}
 }
 
-func TestVisitItemsSlice(t *testing.T) {
+func TestCollectItemsByKindSlice(t *testing.T) {
 	values := []any{
 		map[string]any{"uri": "spotify:track:abc", "name": "Song"},
 	}
-	items := []Item{}
-	visitItems(values, "track", &items)
+	items := collectItemsByKind(values, "track")
 	if len(items) != 1 || items[0].ID != "abc" {
 		t.Fatalf("unexpected items: %#v", items)
 	}
@@ -636,5 +635,21 @@ func TestExtractRequestedItemFromPayloadFindsNestedMatchingEntity(t *testing.T) 
 	item, ok := extractRequestedItemFromPayload(payload, "show", "spotify:show:target")
 	if !ok || item.Name != "Nested Show" {
 		t.Fatalf("unexpected fallback entity: %#v, found=%t", item, ok)
+	}
+}
+
+func TestLibraryTrackURIsStayOnTheirWrappers(t *testing.T) {
+	data := map[string]any{"name": "Song"}
+	tracks := map[string]any{"items": []any{
+		map[string]any{"track": map[string]any{"_uri": "spotify:track:first", "data": data}},
+		map[string]any{"track": map[string]any{"_uri": "spotify:track:second", "data": data}},
+	}}
+	payload := map[string]any{"data": map[string]any{"me": map[string]any{"library": map[string]any{"tracks": tracks}}}}
+	got, _, err := extractFetchLibraryTracks(payload)
+	if err != nil || len(got) != 2 || got[0].ID != "first" || got[1].ID != "second" {
+		t.Fatalf("library tracks = %#v, err = %v", got, err)
+	}
+	if _, exists := data["uri"]; exists {
+		t.Fatal("library extraction mutated track data")
 	}
 }

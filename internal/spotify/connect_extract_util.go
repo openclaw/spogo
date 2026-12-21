@@ -3,36 +3,20 @@ package spotify
 import "strings"
 
 func getMap(value any, path ...string) (map[string]any, bool) {
-	current := value
 	for _, key := range path {
-		m, ok := current.(map[string]any)
-		if !ok {
-			return nil, false
-		}
-		next, ok := m[key]
-		if !ok {
-			return nil, false
-		}
-		current = next
+		m, _ := value.(map[string]any)
+		value = m[key]
 	}
-	m, ok := current.(map[string]any)
+	m, ok := value.(map[string]any)
 	return m, ok
 }
 
 func getString(m map[string]any, key string) string {
-	if m == nil {
-		return ""
-	}
-	if value, ok := m[key].(string); ok {
-		return value
-	}
-	return ""
+	value, _ := m[key].(string)
+	return value
 }
 
 func getInt(m map[string]any, key string) int {
-	if m == nil {
-		return 0
-	}
 	switch value := m[key].(type) {
 	case int:
 		return value
@@ -43,27 +27,18 @@ func getInt(m map[string]any, key string) int {
 }
 
 func getNestedInt(m map[string]any, parent, key string) int {
-	if nested, ok := getMap(m, parent); ok {
-		return getInt(nested, key)
-	}
-	return 0
+	nested, _ := getMap(m, parent)
+	return getInt(nested, key)
 }
 
 func getBool(m map[string]any, key string) bool {
-	if m == nil {
-		return false
-	}
-	if value, ok := m[key].(bool); ok {
-		return value
-	}
-	return false
+	value, _ := m[key].(bool)
+	return value
 }
 
 func getNestedBool(m map[string]any, parent, key string) bool {
-	if nested, ok := getMap(m, parent); ok {
-		return getBool(nested, key)
-	}
-	return false
+	nested, _ := getMap(m, parent)
+	return getBool(nested, key)
 }
 
 func dedupeStrings(values []string) []string {

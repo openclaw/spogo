@@ -1,24 +1,19 @@
 package spotify
 
-import "strings"
+import (
+	"maps"
+	"strings"
+)
 
 func extractSearchItems(payload map[string]any, kind string) ([]Item, int) {
 	for _, path := range searchPaths(kind) {
 		if container, ok := getMap(payload, path...); ok {
 			items := extractItemsFromContainer(container, kind)
-			total := getInt(container, "totalCount")
-			if total == 0 {
-				total = len(items)
-			}
-			return items, total
+			return items, collectionTotal(container, items)
 		}
 	}
 	items := collectItemsByKind(payload, kind)
 	return items, len(items)
-}
-
-func extractItemFromPayload(payload map[string]any, kind string) (Item, bool) {
-	return extractRequestedItemFromPayload(payload, kind, "")
 }
 
 func extractRequestedItemFromPayload(payload map[string]any, kind, requestedURI string) (Item, bool) {
@@ -77,12 +72,8 @@ func extractRequestedEntity(entity map[string]any, kind, requestedURI string) (I
 	if kind == "artist" {
 		if profile, ok := getMap(entity, "profile"); ok {
 			if name := getString(profile, "name"); name != "" {
-				named := make(map[string]any, len(entity)+1)
-				for key, value := range entity {
-					named[key] = value
-				}
-				named["name"] = name
-				entity = named
+				entity = maps.Clone(entity)
+				entity["name"] = name
 			}
 		}
 	}

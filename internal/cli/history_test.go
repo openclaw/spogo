@@ -14,60 +14,29 @@ import (
 	"github.com/steipete/spogo/internal/testutil"
 )
 
-func TestUserTopTracksCmdLongTerm(t *testing.T) {
-	ctx, out, _ := testutil.NewTestContext(t, output.FormatPlain)
-	mock := &testutil.SpotifyMock{
-		GetUsersTopTracksFn: func(ctx context.Context, timeRange string, limit, offset int) (spotify.TopTracksResult, error) {
-			if timeRange != "long_term" {
-				t.Fatalf("unexpected time_range: %s", timeRange)
+func TestUserTopTracksPeriods(t *testing.T) {
+	for _, period := range []string{"long_term", "medium_term", "short_term"} {
+		t.Run(period, func(t *testing.T) {
+			ctx, out, _ := testutil.NewTestContext(t, output.FormatPlain)
+			ctx.SetSpotify(&testutil.SpotifyMock{
+				GetUsersTopTracksFn: func(_ context.Context, timeRange string, limit, offset int) (spotify.TopTracksResult, error) {
+					if timeRange != period || limit != 20 || offset != 0 {
+						t.Fatalf("unexpected request: %q limit=%d offset=%d", timeRange, limit, offset)
+					}
+					return spotify.TopTracksResult{
+						Total: 1, Limit: limit,
+						Items: []spotify.Item{{ID: "t1", Name: "Song", Type: "track", Artists: []string{"A"}, Album: "Album", URI: "spotify:track:t1"}},
+					}, nil
+				},
+			})
+			cmd := UserTopTracksCmd{Period: period, Limit: 20}
+			if err := cmd.Run(ctx); err != nil {
+				t.Fatal(err)
 			}
-			return spotify.TopTracksResult{
-				Total: 1, Limit: 20, Offset: 0,
-				Items: []spotify.Item{{ID: "t1", Name: "Song", Type: "track", Artists: []string{"A"}, Album: "Album", URI: "spotify:track:t1"}},
-			}, nil
-		},
-	}
-	ctx.SetSpotify(mock)
-	cmd := UserTopTracksCmd{Period: "long_term", Limit: 20}
-	if err := cmd.Run(ctx); err != nil {
-		t.Fatalf("run: %v", err)
-	}
-	if out.String() == "" {
-		t.Fatalf("expected output")
-	}
-}
-
-func TestUserTopTracksCmdMediumTerm(t *testing.T) {
-	ctx, _, _ := testutil.NewTestContext(t, output.FormatPlain)
-	mock := &testutil.SpotifyMock{
-		GetUsersTopTracksFn: func(ctx context.Context, timeRange string, limit, offset int) (spotify.TopTracksResult, error) {
-			if timeRange != "medium_term" {
-				t.Fatalf("expected medium_term, got %s", timeRange)
+			if got, want := out.String(), "1\ttrack\tt1\tSong\tA\tAlbum\tspotify:track:t1\n"; got != want {
+				t.Fatalf("output = %q, want %q", got, want)
 			}
-			return spotify.TopTracksResult{Total: 1, Items: []spotify.Item{{ID: "t1", Name: "Song", Type: "track"}}}, nil
-		},
-	}
-	ctx.SetSpotify(mock)
-	cmd := UserTopTracksCmd{Period: "medium_term", Limit: 20}
-	if err := cmd.Run(ctx); err != nil {
-		t.Fatalf("run: %v", err)
-	}
-}
-
-func TestUserTopTracksCmdShortTerm(t *testing.T) {
-	ctx, _, _ := testutil.NewTestContext(t, output.FormatPlain)
-	mock := &testutil.SpotifyMock{
-		GetUsersTopTracksFn: func(ctx context.Context, timeRange string, limit, offset int) (spotify.TopTracksResult, error) {
-			if timeRange != "short_term" {
-				t.Fatalf("expected short_term, got %s", timeRange)
-			}
-			return spotify.TopTracksResult{Total: 1, Items: []spotify.Item{{ID: "t1", Name: "Song", Type: "track"}}}, nil
-		},
-	}
-	ctx.SetSpotify(mock)
-	cmd := UserTopTracksCmd{Period: "short_term", Limit: 20}
-	if err := cmd.Run(ctx); err != nil {
-		t.Fatalf("run: %v", err)
+		})
 	}
 }
 
@@ -265,30 +234,6 @@ func TestUserHistoryCmdAfterCannotBypassPeriod(t *testing.T) {
 	}
 	if payload.RequestedAfter != 1 || payload.EffectiveLowerBound <= payload.RequestedAfter || len(payload.Items) != 0 {
 		t.Fatalf("unexpected payload: %#v", payload)
-	}
-}
-
-func TestUserHistoryCmdCustomBefore(t *testing.T) {
-	ctx, _, _ := testutil.NewTestContext(t, output.FormatPlain)
-	var capturedBefore int64
-	mock := &testutil.SpotifyMock{
-		GetRecentlyPlayedFn: func(ctx context.Context, limit int, after, before int64) (spotify.RecentlyPlayedResult, error) {
-			capturedBefore = before
-			return spotify.RecentlyPlayedResult{
-				Limit: limit,
-				Items: []spotify.RecentlyPlayedItem{
-					{Track: spotify.Item{ID: "t1", Name: "Song", Type: "track"}, PlayedAt: "2024-01-15T10:00:00Z"},
-				},
-			}, nil
-		},
-	}
-	ctx.SetSpotify(mock)
-	cmd := UserHistoryCmd{Period: "long_term", Limit: 20, Before: 1234567890000}
-	if err := cmd.Run(ctx); err != nil {
-		t.Fatalf("run: %v", err)
-	}
-	if capturedBefore != 1234567890000 {
-		t.Fatalf("expected before=1234567890000, got %d", capturedBefore)
 	}
 }
 
@@ -679,5 +624,33 @@ func TestParseRFC3339Milli(t *testing.T) {
 func TestParseRFC3339MilliError(t *testing.T) {
 	if _, err := parseRFC3339Milli("invalid"); err == nil {
 		t.Fatalf("expected error for invalid input")
+	}
+}
+
+func TestHistoryStopsWhenCursorDoesNotMoveBackwards(t *testing.T) {
+	for _, next := range []string{"0", "-1", "2000", "3000"} {
+		t.Run(next, func(t *testing.T) {
+			ctx, out, _ := testutil.NewTestContext(t, output.FormatPlain)
+			calls := 0
+			ctx.SetSpotify(&testutil.SpotifyMock{
+				GetRecentlyPlayedFn: func(context.Context, int, int64, int64) (spotify.RecentlyPlayedResult, error) {
+					calls++
+					if calls > 1 {
+						t.Fatal("requested another page with a non-advancing cursor")
+					}
+					return spotify.RecentlyPlayedResult{
+						Items:   []spotify.RecentlyPlayedItem{{PlayedAt: "1970-01-01T00:00:01Z", Track: spotify.Item{Name: "First"}}},
+						Cursors: &spotify.Cursors{Before: next},
+					}, nil
+				},
+			})
+			cmd := UserHistoryCmd{Period: "long_term", Limit: 2, Before: 2000}
+			if err := cmd.Run(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(out.String(), "First") || calls != 1 {
+				t.Fatalf("expected exactly the first page, got %q", out)
+			}
+		})
 	}
 }

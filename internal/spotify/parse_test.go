@@ -34,12 +34,6 @@ func TestParseTypedID(t *testing.T) {
 	}
 }
 
-func TestJoinComma(t *testing.T) {
-	if joinComma([]string{"a", "b"}) != "a,b" {
-		t.Fatalf("unexpected join")
-	}
-}
-
 func TestIsContextURI(t *testing.T) {
 	if !isContextURI("spotify:album:a1") {
 		t.Fatalf("expected context uri")

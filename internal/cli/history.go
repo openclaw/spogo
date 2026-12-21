@@ -101,26 +101,15 @@ func (cmd *UserHistoryCmd) Run(ctx *app.Context) error {
 	}
 
 	limit := clampHistoryLimit(cmd.Limit)
-	after := historyAfter(cmd.Period)
-	if cmd.After > after {
-		after = cmd.After
-	}
+	after := max(historyAfter(cmd.Period), cmd.After)
 
 	var allItems []spotify.RecentlyPlayedItem
 	var lastCursors *spotify.Cursors
 	before := cmd.Before
 	stopAtLowerBound := false
 
-	for {
-		remaining := limit - len(allItems)
-		if remaining <= 0 {
-			break
-		}
-		pageLimit := remaining
-		if pageLimit > maxHistoryPage {
-			pageLimit = maxHistoryPage
-		}
-
+	for len(allItems) < limit {
+		pageLimit := min(limit-len(allItems), maxHistoryPage)
 		res, err := client.GetRecentlyPlayed(cmdCtx, pageLimit, 0, before)
 		if err != nil {
 			return err
@@ -145,11 +134,12 @@ func (cmd *UserHistoryCmd) Run(ctx *app.Context) error {
 				break
 			}
 		}
-		if len(res.Items) == 0 || res.Cursors == nil || res.Cursors.Before == "" || len(allItems) >= limit || stopAtLowerBound {
+		if len(res.Items) == 0 || res.Cursors == nil || stopAtLowerBound {
 			break
 		}
 		nextBefore, err := strconv.ParseInt(res.Cursors.Before, 10, 64)
-		if err != nil || nextBefore == before {
+		// Zero restarts the history. Every subsequent cursor must move back in time.
+		if err != nil || nextBefore <= 0 || (before > 0 && nextBefore >= before) {
 			break
 		}
 		before = nextBefore
@@ -197,7 +187,7 @@ func renderTopTracks(w *output.Writer, items []spotify.Item, offset int) (plain 
 	human = make([]string, 0, len(items))
 	for i, item := range items {
 		rank := offset + i + 1
-		plain = append(plain, fmt.Sprintf("%d\ttrack\t%s\t%s\t%s\t%s\t%s", rank, item.ID, item.Name, strings.Join(item.Artists, ", "), item.Album, item.URI))
+		plain = append(plain, fmt.Sprintf("%d\t%s", rank, trackPlain(item)))
 		human = append(human, fmt.Sprintf("%d. %s", rank, humanItemLine(w, item.Name, strings.Join(item.Artists, ", "), item.Album)))
 	}
 	return plain, human
@@ -207,7 +197,7 @@ func renderRecentlyPlayed(w *output.Writer, items []spotify.RecentlyPlayedItem) 
 	plain = make([]string, 0, len(items))
 	human = make([]string, 0, len(items))
 	for _, item := range items {
-		plain = append(plain, fmt.Sprintf("%s\ttrack\t%s\t%s\t%s\t%s\t%s", item.PlayedAt, item.Track.ID, item.Track.Name, strings.Join(item.Track.Artists, ", "), item.Track.Album, item.Track.URI))
+		plain = append(plain, item.PlayedAt+"\t"+trackPlain(item.Track))
 		playedAt := item.PlayedAt
 		if parsed, err := time.Parse(time.RFC3339Nano, playedAt); err == nil {
 			playedAt = parsed.Local().Format("Jan 2, 2006 at 3:04 PM MST")

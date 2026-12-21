@@ -5,11 +5,10 @@ description: "Use spogo from shell scripts, CI, cron, and AI coding agents — p
 
 # Agents & Automation
 
-spogo is built to be driven by something other than a human at a terminal — shell scripts, cron jobs, CI pipelines, AI coding agents. The same properties that make it pleasant interactively (stable JSON, plain mode, predictable exit codes, stderr-only logs) also make it safe to script.
+Use `--json` for structured results or `--plain` for tab-separated rows.
+Pass `--no-input` in unattended commands. OAuth login requires a browser callback.
 
 ## The contract
-
-A script-friendly CLI must guarantee:
 
 - **Stable output.** spogo's `--json` and `--plain` modes don't change keys/columns between releases without a major bump.
 - **Stable exit codes.** `0` success, `1` generic, `2` usage, `3` auth, `4` network. Branch on these.
@@ -52,8 +51,8 @@ Pin to a specific spogo version in CI to avoid silent JSON drift across releases
 ### Save the currently playing track
 
 ```bash
-id=$(spogo status --json | jq -r '.item.id')
-spogo library tracks add "$id"
+id=$(spogo status --json | jq -r '.item.id // empty')
+if [[ -n "$id" ]]; then spogo library tracks add "$id"; fi
 ```
 
 ### Build a playlist from a search
@@ -84,8 +83,6 @@ sleep "${1:-1800}" && spogo pause
 ```
 
 ## Cron / launchd / systemd
-
-spogo writes nothing to stdout that isn't useful and nothing to stderr unless something happened — perfect for cron tail logs.
 
 ```cron
 # Snapshot the first page of liked tracks daily at 04:00
@@ -121,11 +118,8 @@ Treat the cookie jar like a credential — it's tied to your Spotify session.
 
 ## Coding agents
 
-spogo is a good fit for AI coding agents (Claude Code, Codex, Cursor) because:
-
-- **Self-documenting.** `spogo --help` and `spogo <subcommand> --help` describe the entire surface. The [Spec](spec.md) is short and stable.
-- **Deterministic.** Stable JSON keys mean the agent's parsing doesn't drift across releases.
-- **Safe-ish.** The destructive surface is small (`library tracks remove`, `playlist remove`, `auth clear`, `auth oauth clear`). Wrap those behind explicit confirmation in your agent prompt.
+Use `spogo <command> --help` to inspect arguments. Confirm changes to playback,
+playlists, the library or stored credentials before running them on someone’s behalf.
 
 Recommended agent rules:
 

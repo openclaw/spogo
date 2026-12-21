@@ -2,10 +2,7 @@ package spotify
 
 import "fmt"
 
-// extractLibraryV3Items navigates the specific libraryV3 response path
-// data.me.libraryV3.items[i].item.data to extract items of the given kind.
-// Using a targeted path avoids the duplicates and fake sort-category entries
-// that a full recursive walk would produce.
+// Walking the entire payload would include sort categories and duplicates.
 func extractLibraryV3Items(payload map[string]any, kind string) ([]Item, int) {
 	lib, ok := getMap(payload, "data", "me", "libraryV3")
 	if !ok {
@@ -15,10 +12,6 @@ func extractLibraryV3Items(payload map[string]any, kind string) ([]Item, int) {
 	return items, collectionTotal(lib, items)
 }
 
-// extractFetchLibraryTracks navigates the fetchLibraryTracks response path
-// data.me.library.tracks.items[i].track.data to extract track items.
-// The track URI lives at items[i].track._uri (not inside .data), so we
-// inject it into the data map before passing it to extractItem.
 func extractFetchLibraryTracks(payload map[string]any) ([]Item, int, error) {
 	tracks, ok := getMap(payload, "data", "me", "library", "tracks")
 	if !ok {
@@ -34,23 +27,15 @@ func extractFetchLibraryTracks(payload map[string]any) ([]Item, int, error) {
 	}
 	items := make([]Item, 0, len(rawItems))
 	for _, raw := range rawItems {
-		m, ok := raw.(map[string]any)
+		wrapper, ok := getMap(raw, "track")
 		if !ok {
 			continue
 		}
-		wrapper, ok := m["track"].(map[string]any)
-		if !ok {
+		if _, ok := getMap(wrapper, "data"); !ok {
 			continue
 		}
-		dataM, ok := wrapper["data"].(map[string]any)
-		if !ok {
-			continue
-		}
-		// _uri is on the wrapper, not inside data
-		if uri, ok := wrapper["_uri"].(string); ok && getString(dataM, "uri") == "" {
-			dataM["uri"] = uri
-		}
-		item, ok := extractItem(dataM, "track")
+		// Keep the wrapper so extractItem can use _uri without mutating the response.
+		item, ok := extractItem(wrapper, "track")
 		if !ok {
 			continue
 		}

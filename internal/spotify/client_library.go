@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
+	"strings"
 )
 
 func (c *Client) LibraryTracks(ctx context.Context, limit, offset int) ([]Item, int, error) {
@@ -56,10 +58,8 @@ func (c *Client) modifyLibrary(ctx context.Context, uris []string, method string
 	}
 	// The replacement endpoint accepts fewer items than the old typed endpoints.
 	const batchSize = 40
-	for start := 0; start < len(uris); start += batchSize {
-		end := min(start+batchSize, len(uris))
-		params := url.Values{}
-		params.Set("uris", joinComma(uris[start:end]))
+	for batch := range slices.Chunk(uris, batchSize) {
+		params := url.Values{"uris": {strings.Join(batch, ",")}}
 		if err := c.send(ctx, method, "/me/library", params, nil, nil); err != nil {
 			return err
 		}

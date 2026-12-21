@@ -1,11 +1,11 @@
 ---
 title: Command Reference
-description: "Every spogo subcommand and flag, organized by topic. The machine-readable spec is at spec.md."
+description: "Find spogo commands, flags and examples by topic."
 ---
 
 # Command Reference
 
-Hand-written index of every `spogo` subcommand. The fully normative spec lives in [spec.md](spec.md); this page is the readable browse.
+See the [CLI spec](spec.md) for output formats, exit codes and configuration precedence.
 
 For deeper guides, see [Auth](auth.md), [Playback](playback.md), [Library](library.md), [Queue](queue.md), [Devices](devices.md), [Engines](engines.md), and [Output](output.md).
 
@@ -21,7 +21,7 @@ Apply to every command.
 | `--profile <name>` | `default` | Named profile (separate cookies + config). |
 | `--timeout <dur>` | `10s` | HTTP timeout for any single request. |
 | `--market <cc>` | account market or `US` | Two-letter market code. |
-| `--language <tag>` | `en` | Language/locale. |
+| `--language <tag>` | profile or unset | Language/locale. |
 | `--device <name\|id>` | active | Target a specific Connect device. |
 | `--engine <name>` | `connect` | `auto` / `connect` / `web` / `applescript`. |
 | `--auth <name>` | `cookies` | Web API auth: `cookies` / `oauth`. |
@@ -146,16 +146,16 @@ Saved tracks, albums, followed artists, owned/followed playlists. See [Library](
 
 | Command | Purpose |
 | --- | --- |
-| `spogo library tracks list [--limit N]` | List saved tracks. |
+| `spogo library tracks list [--limit N] [--offset N]` | List saved tracks. |
 | `spogo library tracks add <id\|url...>` | Save tracks. |
 | `spogo library tracks remove <id\|url...>` | Unsave tracks. |
-| `spogo library albums list [--limit N]` | List saved albums. |
+| `spogo library albums list [--limit N] [--offset N]` | List saved albums. |
 | `spogo library albums add <id\|url...>` | Save albums. |
 | `spogo library albums remove <id\|url...>` | Unsave albums. |
 | `spogo library artists list [--limit N] [--after <artist-id>]` | List followed artists. |
 | `spogo library artists follow <id\|url...>` | Follow artists. |
 | `spogo library artists unfollow <id\|url...>` | Unfollow artists. |
-| `spogo library playlists list [--limit N]` | List owned/followed playlists. |
+| `spogo library playlists list [--limit N] [--offset N]` | List owned/followed playlists. |
 
 ## user
 
@@ -168,7 +168,7 @@ Read-only listening data from Spotify's web endpoints.
 
 - Top tracks are Spotify affinity rankings, not play counts.
 - `long_term` = years of listening data; `medium_term` = about 6 months; `short_term` = about 4 weeks.
-- Recently played is not a full archive. spogo paginates backward until it reaches `--limit` (max 200), the selected period, or Spotify's retained history. `medium_term`, `short_term`, and `--after` are local lower-bound filters.
+- Recently played is not a full archive. spogo paginates backward until it reaches `--limit` (max 200), the selected period, or Spotify's retained history. If Spotify returns a missing, invalid or non-decreasing time cursor, spogo stops and returns the tracks collected so far. `medium_term`, `short_term`, and `--after` are local lower-bound filters.
 
 ## playlist
 
@@ -182,7 +182,7 @@ Mutate playlists. See [Library](library.md).
 | `spogo playlist following <id\|uri\|url>` | Check membership (`--plain`: true/false; `--json`: following boolean). |
 | `spogo playlist add <playlist> <track...>` | Append tracks. |
 | `spogo playlist remove <playlist> <track...>` | Remove tracks. |
-| `spogo playlist tracks <playlist> [--limit N]` | List a playlist's items. |
+| `spogo playlist tracks <playlist> [--limit N] [--offset N]` | List a playlist's items. |
 
 `<playlist>` accepts a playlist ID, URI, or URL. Names are not resolved; capture the ID returned by `playlist create --json`.
 

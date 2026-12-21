@@ -5,16 +5,16 @@ import (
 	"fmt"
 )
 
-func (c *ConnectClient) trackInfo(ctx context.Context, id string) (Item, error) {
-	return c.infoWithWebFallback(ctx, id, "track", func() (Item, error) {
+func (c *ConnectClient) GetTrack(ctx context.Context, id string) (Item, error) {
+	return c.infoWithWebFallback(func() (Item, error) {
 		return c.infoByOperation(ctx, "getTrack", map[string]any{"uri": "spotify:track:" + id}, "track")
 	}, func(web *Client) (Item, error) {
 		return web.GetTrack(ctx, id)
 	})
 }
 
-func (c *ConnectClient) albumInfo(ctx context.Context, id string) (Item, error) {
-	return c.infoWithWebFallback(ctx, id, "album", func() (Item, error) {
+func (c *ConnectClient) GetAlbum(ctx context.Context, id string) (Item, error) {
+	return c.infoWithWebFallback(func() (Item, error) {
 		return c.infoByOperation(ctx, "getAlbum", map[string]any{
 			"uri":    "spotify:album:" + id,
 			"locale": c.language,
@@ -26,8 +26,8 @@ func (c *ConnectClient) albumInfo(ctx context.Context, id string) (Item, error) 
 	})
 }
 
-func (c *ConnectClient) artistInfo(ctx context.Context, id string) (Item, error) {
-	return c.infoWithWebFallback(ctx, id, "artist", func() (Item, error) {
+func (c *ConnectClient) GetArtist(ctx context.Context, id string) (Item, error) {
+	return c.infoWithWebFallback(func() (Item, error) {
 		return c.infoByOperation(ctx, "queryArtistOverview", map[string]any{
 			"uri":    "spotify:artist:" + id,
 			"locale": c.language,
@@ -37,8 +37,8 @@ func (c *ConnectClient) artistInfo(ctx context.Context, id string) (Item, error)
 	})
 }
 
-func (c *ConnectClient) playlistInfo(ctx context.Context, id string) (Item, error) {
-	return c.infoWithWebFallback(ctx, id, "playlist", func() (Item, error) {
+func (c *ConnectClient) GetPlaylist(ctx context.Context, id string) (Item, error) {
+	return c.infoWithWebFallback(func() (Item, error) {
 		return c.infoByOperation(ctx, "fetchPlaylist", map[string]any{
 			"uri":                       "spotify:playlist:" + id,
 			"offset":                    0,
@@ -50,8 +50,8 @@ func (c *ConnectClient) playlistInfo(ctx context.Context, id string) (Item, erro
 	})
 }
 
-func (c *ConnectClient) showInfo(ctx context.Context, id string) (Item, error) {
-	return c.infoWithWebFallback(ctx, id, "show", func() (Item, error) {
+func (c *ConnectClient) GetShow(ctx context.Context, id string) (Item, error) {
+	return c.infoWithWebFallback(func() (Item, error) {
 		item, err := c.infoByOperation(ctx, "queryPodcastEpisodes", map[string]any{
 			"uri":                            "spotify:show:" + id,
 			"offset":                         0,
@@ -76,8 +76,8 @@ func (c *ConnectClient) showInfo(ctx context.Context, id string) (Item, error) {
 	})
 }
 
-func (c *ConnectClient) episodeInfo(ctx context.Context, id string) (Item, error) {
-	return c.infoWithWebFallback(ctx, id, "episode", func() (Item, error) {
+func (c *ConnectClient) GetEpisode(ctx context.Context, id string) (Item, error) {
+	return c.infoWithWebFallback(func() (Item, error) {
 		return c.infoByOperation(ctx, "getEpisodeOrChapter", map[string]any{
 			"uri":                            "spotify:episode:" + id,
 			"includeEpisodeContentRatingsV2": false,
@@ -107,7 +107,7 @@ func (c *ConnectClient) infoByOperation(ctx context.Context, operation string, v
 	return item, nil
 }
 
-func (c *ConnectClient) infoWithWebFallback(ctx context.Context, id, kind string, connectLookup func() (Item, error), webLookup func(*Client) (Item, error)) (Item, error) {
+func (c *ConnectClient) infoWithWebFallback(connectLookup func() (Item, error), webLookup func(*Client) (Item, error)) (Item, error) {
 	item, err := connectLookup()
 	if err == nil || isAuthenticationError(err) {
 		return item, err
