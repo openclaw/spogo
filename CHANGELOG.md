@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.13.4 - 2026-12-21
 
 **Highlights:** Fix repeated requests in `user history` and ship Go 1.27.5 security fixes for JSON, MIME, and HTTP handling.
