@@ -101,15 +101,6 @@ func TestDeviceListCmdError(t *testing.T) {
 	}
 }
 
-func TestActiveMarker(t *testing.T) {
-	if activeMarker(false) != "" {
-		t.Fatalf("expected empty")
-	}
-	if activeMarker(true) == "" {
-		t.Fatalf("expected marker")
-	}
-}
-
 func TestDeviceSetKeepsOpaqueIDsCaseSensitive(t *testing.T) {
 	ctx, _, _ := testutil.NewTestContext(t, output.FormatPlain)
 	ctx.SetSpotify(&testutil.SpotifyMock{

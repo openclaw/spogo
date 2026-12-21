@@ -6,9 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"time"
 )
 
 func TestHashResolverLoad(t *testing.T) {
@@ -160,7 +158,7 @@ func TestHashResolverScansChunksWithBoundedConcurrency(t *testing.T) {
 	names.WriteByte('}')
 	hashes.WriteByte('}')
 	want := strings.Repeat("e", 64)
-	var active, maximum atomic.Int32
+	enter := requestOverlap(t, hashChunkConcurrency)
 	transport := roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		switch {
 		case req.URL.Host == "open.spotify.com":
@@ -168,15 +166,8 @@ func TestHashResolverScansChunksWithBoundedConcurrency(t *testing.T) {
 		case strings.HasSuffix(req.URL.Path, "/main.js"):
 			return textResponse(http.StatusOK, "var names="+names.String()+";var hashes="+hashes.String()+";"), nil
 		default:
-			current := active.Add(1)
-			for {
-				previous := maximum.Load()
-				if current <= previous || maximum.CompareAndSwap(previous, current) {
-					break
-				}
-			}
-			time.Sleep(5 * time.Millisecond)
-			active.Add(-1)
+			leave := enter()
+			defer leave()
 			if strings.Contains(req.URL.Path, "chunk-16.") {
 				return textResponse(http.StatusOK, `"getAlbum","query","`+want+`"`), nil
 			}
@@ -187,8 +178,5 @@ func TestHashResolverScansChunksWithBoundedConcurrency(t *testing.T) {
 	resolver := newHashResolver(client, &connectSession{client: client})
 	if got, err := resolver.Hash(context.Background(), "getAlbum"); err != nil || got != want {
 		t.Fatalf("chunk hash = %q, error = %v", got, err)
-	}
-	if got := maximum.Load(); got <= 1 || got > hashChunkConcurrency {
-		t.Fatalf("maximum chunk concurrency = %d, want between 2 and %d", got, hashChunkConcurrency)
 	}
 }

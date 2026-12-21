@@ -20,21 +20,18 @@ func (c *Client) Search(ctx context.Context, kind, query string, limit, offset i
 		limit = searchPageLimit
 	}
 	result := SearchResult{Type: kind, Limit: limit, Offset: offset, Items: make([]Item, 0, limit)}
-	remaining := limit
-	pageOffset := offset
-	first := true
-	for remaining > 0 && pageOffset <= searchMaxOffset {
-		pageSize := remaining
-		if pageSize > searchPageLimit {
-			pageSize = searchPageLimit
+	for len(result.Items) < limit {
+		pageOffset := offset + len(result.Items)
+		if pageOffset > searchMaxOffset {
+			break
 		}
+		pageSize := min(limit-len(result.Items), searchPageLimit)
 		container, err := c.searchPage(ctx, kind, query, pageSize, pageOffset)
 		if err != nil {
 			return SearchResult{}, err
 		}
-		if first {
+		if pageOffset == offset {
 			result.Total = container.Total
-			first = false
 		}
 		for _, raw := range container.Items {
 			item, err := mapSearchItem(kind, raw)
@@ -46,8 +43,6 @@ func (c *Client) Search(ctx context.Context, kind, query string, limit, offset i
 		if len(container.Items) < pageSize {
 			break
 		}
-		remaining -= len(container.Items)
-		pageOffset += len(container.Items)
 	}
 	return result, nil
 }

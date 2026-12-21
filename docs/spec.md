@@ -28,7 +28,7 @@ spogo [global flags] <command> [args]
 - `--profile <name>` default: `default`
 - `--timeout <dur>` default: `10s`
 - `--market <cc>` default: account market or `US`
-- `--language <tag>` default: `en`
+- `--language <tag>` uses the profile locale when configured
 - `--device <name|id>` default: active device
 - `--engine <auto|web|connect|applescript>` default: `connect` (`applescript` is macOS-only)
 - `--auth <cookies|oauth>` default: `cookies`; selects the Web API token provider
@@ -112,16 +112,16 @@ spogo [global flags] <command> [args]
 
 ### library
 
-- `spogo library tracks list [--limit N]`
+- `spogo library tracks list [--limit N] [--offset N]`
 - `spogo library tracks add <id|url...>`
 - `spogo library tracks remove <id|url...>`
-- `spogo library albums list [--limit N]`
+- `spogo library albums list [--limit N] [--offset N]`
 - `spogo library albums add <id|url...>`
 - `spogo library albums remove <id|url...>`
 - `spogo library artists list [--limit N] [--after <artist-id>]`
 - `spogo library artists follow <id|url...>`
 - `spogo library artists unfollow <id|url...>`
-- `spogo library playlists list [--limit N]`
+- `spogo library playlists list [--limit N] [--offset N]`
 
 ### user
 
@@ -141,7 +141,7 @@ spogo [global flags] <command> [args]
 - `spogo playlist following <id|uri|url>` (check library membership)
 - `spogo playlist add <playlist> <track...>`
 - `spogo playlist remove <playlist> <track...>`
-- `spogo playlist tracks <playlist> [--limit N]`
+- `spogo playlist tracks <playlist> [--limit N] [--offset N]`
 
 ### devices
 

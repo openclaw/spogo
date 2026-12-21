@@ -36,8 +36,8 @@ func (cmd *DeviceListCmd) Run(ctx *app.Context) error {
 			label = ctx.Output.Theme.Accent(label)
 		}
 		line := fmt.Sprintf("%s (%s)", label, device.Type)
-		if marker := activeMarker(device.Active); marker != "" {
-			line += " " + marker
+		if device.Active {
+			line += " (active)"
 		}
 		human = append(human, line)
 	}
@@ -64,11 +64,4 @@ func (cmd *DeviceSetCmd) Run(ctx *app.Context) error {
 		return err
 	}
 	return emitOK(ctx, map[string]any{"status": "ok", "device": id}, fmt.Sprintf("Switched to %s", id))
-}
-
-func activeMarker(active bool) string {
-	if active {
-		return "(active)"
-	}
-	return ""
 }

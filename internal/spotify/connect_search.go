@@ -9,7 +9,7 @@ import (
 
 const searchMetadataConcurrency = 6
 
-func (c *ConnectClient) search(ctx context.Context, kind, query string, limit, offset int) (SearchResult, error) {
+func (c *ConnectClient) Search(ctx context.Context, kind, query string, limit, offset int) (SearchResult, error) {
 	if strings.TrimSpace(query) == "" {
 		return SearchResult{}, errors.New("query required")
 	}
@@ -20,7 +20,7 @@ func (c *ConnectClient) search(ctx context.Context, kind, query string, limit, o
 		if isAuthenticationError(err) {
 			return SearchResult{}, err
 		}
-		fallback, ferr := c.searchViaWeb(ctx, kind, query, limit, offset)
+		fallback, ferr := c.searchViaWebAPI(ctx, kind, query, limit, offset)
 		if ferr == nil {
 			return fallback, nil
 		}
@@ -106,10 +106,6 @@ func mergeSearchItem(item, detailed Item) Item {
 		item.Genres = detailed.Genres
 	}
 	return item
-}
-
-func (c *ConnectClient) searchViaWeb(ctx context.Context, kind, query string, limit, offset int) (SearchResult, error) {
-	return c.searchViaWebAPI(ctx, kind, query, limit, offset)
 }
 
 func normalizeSearchLimit(limit int) int {

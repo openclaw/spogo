@@ -19,10 +19,14 @@ func renderItems(w *output.Writer, items []spotify.Item) (plain []string, human 
 	return plain, human
 }
 
+func trackPlain(item spotify.Item) string {
+	return fmt.Sprintf("track\t%s\t%s\t%s\t%s\t%s", item.ID, item.Name, strings.Join(item.Artists, ", "), item.Album, item.URI)
+}
+
 func itemPlain(item spotify.Item) string {
 	switch item.Type {
 	case "track":
-		return fmt.Sprintf("track\t%s\t%s\t%s\t%s\t%s", item.ID, item.Name, strings.Join(item.Artists, ", "), item.Album, item.URI)
+		return trackPlain(item)
 	case "album":
 		return fmt.Sprintf("album\t%s\t%s\t%s\t%s\t%d", item.ID, item.Name, strings.Join(item.Artists, ", "), item.ReleaseDate, item.TotalTracks)
 	case "artist":

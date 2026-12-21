@@ -57,41 +57,30 @@ func (cmd *PlaylistCreateCmd) Run(ctx *app.Context) error {
 }
 
 func (cmd *PlaylistAddCmd) Run(ctx *app.Context) error {
-	client, cmdCtx, err := spotifyClient(ctx)
-	if err != nil {
-		return err
-	}
-	playlist, err := spotify.ParseTypedID(cmd.Playlist, "playlist")
-	if err != nil {
-		return err
-	}
-	uris, err := trackURIs(cmd.Tracks)
-	if err != nil {
-		return err
-	}
-	if err := client.AddTracks(cmdCtx, playlist.ID, uris); err != nil {
-		return err
-	}
-	return emitCountStatus(ctx, len(uris), "Added")
+	return modifyPlaylistTracks(ctx, cmd.Playlist, cmd.Tracks, spotify.API.AddTracks, "Added")
 }
 
 func (cmd *PlaylistRemoveCmd) Run(ctx *app.Context) error {
+	return modifyPlaylistTracks(ctx, cmd.Playlist, cmd.Tracks, spotify.API.RemoveTracks, "Removed")
+}
+
+func modifyPlaylistTracks(ctx *app.Context, input string, tracks []string, change func(spotify.API, context.Context, string, []string) error, label string) error {
 	client, cmdCtx, err := spotifyClient(ctx)
 	if err != nil {
 		return err
 	}
-	playlist, err := spotify.ParseTypedID(cmd.Playlist, "playlist")
+	playlist, err := spotify.ParseTypedID(input, "playlist")
 	if err != nil {
 		return err
 	}
-	uris, err := trackURIs(cmd.Tracks)
+	uris, err := trackURIs(tracks)
 	if err != nil {
 		return err
 	}
-	if err := client.RemoveTracks(cmdCtx, playlist.ID, uris); err != nil {
+	if err := change(client, cmdCtx, playlist.ID, uris); err != nil {
 		return err
 	}
-	return emitCountStatus(ctx, len(uris), "Removed")
+	return emitCountStatus(ctx, len(uris), label)
 }
 
 func (cmd *PlaylistTracksCmd) Run(ctx *app.Context) error {
@@ -117,41 +106,30 @@ func (cmd *PlaylistTracksCmd) Run(ctx *app.Context) error {
 }
 
 func (cmd *PlaylistFollowCmd) Run(ctx *app.Context) error {
-	client, cmdCtx, err := spotifyClient(ctx)
-	if err != nil {
-		return err
-	}
-	playlist, err := spotify.ParseTypedID(cmd.Playlist, "playlist")
-	if err != nil {
-		return err
-	}
-	if err := client.FollowPlaylist(cmdCtx, playlist.ID); err != nil {
-		return err
-	}
-	name := playlist.ID
-	if ctx.Output.Format == output.FormatHuman {
-		name = playlistDisplayName(cmdCtx, client, playlist.ID)
-	}
-	return emitOK(ctx, map[string]any{"status": "ok", "id": playlist.ID}, fmt.Sprintf("Followed %s", name))
+	return changePlaylistMembership(ctx, cmd.Playlist, spotify.API.FollowPlaylist, "Followed")
 }
 
 func (cmd *PlaylistUnfollowCmd) Run(ctx *app.Context) error {
+	return changePlaylistMembership(ctx, cmd.Playlist, spotify.API.UnfollowPlaylist, "Unfollowed")
+}
+
+func changePlaylistMembership(ctx *app.Context, input string, change func(spotify.API, context.Context, string) error, label string) error {
 	client, cmdCtx, err := spotifyClient(ctx)
 	if err != nil {
 		return err
 	}
-	playlist, err := spotify.ParseTypedID(cmd.Playlist, "playlist")
+	playlist, err := spotify.ParseTypedID(input, "playlist")
 	if err != nil {
 		return err
 	}
-	if err := client.UnfollowPlaylist(cmdCtx, playlist.ID); err != nil {
+	if err := change(client, cmdCtx, playlist.ID); err != nil {
 		return err
 	}
 	name := playlist.ID
 	if ctx.Output.Format == output.FormatHuman {
 		name = playlistDisplayName(cmdCtx, client, playlist.ID)
 	}
-	return emitOK(ctx, map[string]any{"status": "ok", "id": playlist.ID}, fmt.Sprintf("Unfollowed %s", name))
+	return emitOK(ctx, map[string]any{"status": "ok", "id": playlist.ID}, label+" "+name)
 }
 
 func (cmd *PlaylistFollowingCmd) Run(ctx *app.Context) error {
@@ -185,9 +163,6 @@ func trackURIs(inputs []string) ([]string, error) {
 		res, err := spotify.ParseTypedID(strings.TrimSpace(input), "track")
 		if err != nil {
 			return nil, err
-		}
-		if res.URI == "" {
-			return nil, fmt.Errorf("invalid track input")
 		}
 		uris = append(uris, res.URI)
 	}

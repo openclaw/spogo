@@ -57,15 +57,11 @@ func (c *Client) RemoveTracks(ctx context.Context, playlistID string, uris []str
 }
 
 func (c *Client) FollowPlaylist(ctx context.Context, id string) error {
-	params := url.Values{}
-	params.Set("uris", "spotify:playlist:"+id)
-	return c.send(ctx, http.MethodPut, "/me/library", params, nil, nil)
+	return c.LibraryModify(ctx, "playlist", []string{id}, http.MethodPut)
 }
 
 func (c *Client) UnfollowPlaylist(ctx context.Context, id string) error {
-	params := url.Values{}
-	params.Set("uris", "spotify:playlist:"+id)
-	return c.send(ctx, http.MethodDelete, "/me/library", params, nil, nil)
+	return c.LibraryModify(ctx, "playlist", []string{id}, http.MethodDelete)
 }
 
 func (c *Client) IsFollowingPlaylist(ctx context.Context, id string) (bool, error) {

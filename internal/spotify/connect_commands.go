@@ -11,11 +11,11 @@ import (
 
 const queueHydrationConcurrency = 8
 
-func (c *ConnectClient) playback(ctx context.Context) (PlaybackStatus, error) {
+func (c *ConnectClient) Playback(ctx context.Context) (PlaybackStatus, error) {
 	return withConnectState(ctx, c, func(state connectState) (PlaybackStatus, error) {
 		status := mapPlaybackStatus(state)
 		if itemNeedsTrackMetadata(status.Item) {
-			if full, err := c.trackInfo(ctx, status.Item.ID); err == nil {
+			if full, err := c.GetTrack(ctx, status.Item.ID); err == nil {
 				mergeItemMetadata(status.Item, full)
 			}
 		}
@@ -23,13 +23,13 @@ func (c *ConnectClient) playback(ctx context.Context) (PlaybackStatus, error) {
 	})
 }
 
-func (c *ConnectClient) devices(ctx context.Context) ([]Device, error) {
+func (c *ConnectClient) Devices(ctx context.Context) ([]Device, error) {
 	return withConnectState(ctx, c, func(state connectState) ([]Device, error) {
 		return mapDevices(state), nil
 	})
 }
 
-func (c *ConnectClient) transfer(ctx context.Context, deviceID string) error {
+func (c *ConnectClient) Transfer(ctx context.Context, deviceID string) error {
 	return withConnectStateErr(ctx, c, func(state connectState) error {
 		fromID := connectTransferSourceID(state)
 		if fromID == "" {
@@ -50,7 +50,7 @@ func (c *ConnectClient) transferViaWebAPI(ctx context.Context, deviceID string) 
 	})
 }
 
-func (c *ConnectClient) play(ctx context.Context, uri string) error {
+func (c *ConnectClient) Play(ctx context.Context, uri string) error {
 	return withConnectStateErr(ctx, c, func(state connectState) error {
 		if state.activeDeviceID == "" {
 			if targetID := resolveConnectTargetDeviceID(state, c.device); targetID != "" {
@@ -72,34 +72,23 @@ func (c *ConnectClient) playViaWebAPI(ctx context.Context, uri string) error {
 	})
 }
 
-func (c *ConnectClient) pause(ctx context.Context) error {
+func (c *ConnectClient) Pause(ctx context.Context) error {
 	return c.sendDirectCommand(ctx, "pause", nil)
 }
 
-func (c *ConnectClient) next(ctx context.Context) error {
+func (c *ConnectClient) Next(ctx context.Context) error {
 	return c.sendDirectCommand(ctx, "skip_next", nil)
 }
 
-func (c *ConnectClient) previous(ctx context.Context) error {
+func (c *ConnectClient) Previous(ctx context.Context) error {
 	return c.sendDirectCommand(ctx, "skip_prev", nil)
 }
 
-func (c *ConnectClient) seek(ctx context.Context, positionMS int) error {
-	if positionMS < 0 {
-		positionMS = 0
-	}
-	return c.sendDirectCommand(ctx, "seek_to", map[string]any{
-		"command": map[string]any{
-			"endpoint": "seek_to",
-			"value":    positionMS,
-			"logging_params": map[string]any{
-				"command_id": randomHex(32),
-			},
-		},
-	})
+func (c *ConnectClient) Seek(ctx context.Context, positionMS int) error {
+	return c.sendDirectCommand(ctx, "seek_to", map[string]any{"value": max(0, positionMS)})
 }
 
-func (c *ConnectClient) volume(ctx context.Context, volume int) error {
+func (c *ConnectClient) Volume(ctx context.Context, volume int) error {
 	volume = clampVolume(volume)
 	return withConnectStateErr(ctx, c, func(state connectState) error {
 		fromID := connectTransferSourceID(state)
@@ -113,46 +102,23 @@ func (c *ConnectClient) volume(ctx context.Context, volume int) error {
 	})
 }
 
-func (c *ConnectClient) shuffle(ctx context.Context, enabled bool) error {
-	return c.sendDirectCommand(ctx, "set_shuffling_context", map[string]any{
-		"command": map[string]any{
-			"endpoint": "set_shuffling_context",
-			"value":    enabled,
-			"logging_params": map[string]any{
-				"command_id": randomHex(32),
-			},
-		},
+func (c *ConnectClient) Shuffle(ctx context.Context, enabled bool) error {
+	return c.sendDirectCommand(ctx, "set_shuffling_context", map[string]any{"value": enabled})
+}
+
+func (c *ConnectClient) Repeat(ctx context.Context, mode string) error {
+	track, repeatContext := repeatFlags(mode)
+	return c.sendDirectCommand(ctx, "set_options", map[string]any{
+		"repeating_track":   track,
+		"repeating_context": repeatContext,
 	})
 }
 
-func (c *ConnectClient) repeat(ctx context.Context, mode string) error {
-	command := map[string]any{
-		"endpoint": "set_options",
-		"logging_params": map[string]any{
-			"command_id": randomHex(32),
-		},
-	}
-	repeatingTrack, repeatingContext := repeatFlags(mode)
-	command["repeating_track"] = repeatingTrack
-	command["repeating_context"] = repeatingContext
-	return c.sendDirectCommand(ctx, "set_options", map[string]any{"command": command})
+func (c *ConnectClient) QueueAdd(ctx context.Context, uri string) error {
+	return c.sendDirectCommand(ctx, "add_to_queue", map[string]any{"track": map[string]any{"uri": uri}})
 }
 
-func (c *ConnectClient) queueAdd(ctx context.Context, uri string) error {
-	return c.sendDirectCommand(ctx, "add_to_queue", map[string]any{
-		"command": map[string]any{
-			"endpoint": "add_to_queue",
-			"track": map[string]any{
-				"uri": uri,
-			},
-			"logging_params": map[string]any{
-				"command_id": randomHex(32),
-			},
-		},
-	})
-}
-
-func (c *ConnectClient) queue(ctx context.Context) (Queue, error) {
+func (c *ConnectClient) Queue(ctx context.Context) (Queue, error) {
 	return withConnectState(ctx, c, func(state connectState) (Queue, error) {
 		queue := mapQueue(state)
 		c.hydrateQueue(ctx, &queue)
@@ -209,17 +175,17 @@ func (c *ConnectClient) sendStateCommand(ctx context.Context, endpoint string, p
 	})
 }
 
-func (c *ConnectClient) sendDirectCommand(ctx context.Context, endpoint string, payload map[string]any) error {
-	if payload == nil {
-		payload = map[string]any{
-			"command": map[string]any{
-				"endpoint": endpoint,
-				"logging_params": map[string]any{
-					"command_id": randomHex(32),
-				},
-			},
-		}
+func playerCommand(endpoint string, fields map[string]any) map[string]any {
+	if fields == nil {
+		fields = make(map[string]any)
 	}
+	fields["endpoint"] = endpoint
+	fields["logging_params"] = map[string]any{"command_id": randomHex(32)}
+	return map[string]any{"command": fields}
+}
+
+func (c *ConnectClient) sendDirectCommand(ctx context.Context, endpoint string, fields map[string]any) error {
+	payload := playerCommand(endpoint, fields)
 	fromID, toID, ok := c.commandRoute()
 	if !ok {
 		return c.sendStateCommand(ctx, endpoint, payload)
@@ -280,19 +246,14 @@ func resolveConnectTargetDeviceID(state connectState, selector string) string {
 }
 
 func playCommandPayload(uri string) map[string]any {
-	command := map[string]any{
-		"endpoint": "play",
-		"logging_params": map[string]any{
-			"command_id": randomHex(32),
-		},
-	}
+	command := map[string]any{}
 	command["context"] = map[string]any{"uri": uri, "url": "context://" + uri}
 	if !isContextURI(uri) {
 		command["options"] = map[string]any{
 			"skip_to": map[string]any{"track_uri": uri},
 		}
 	}
-	return map[string]any{"command": command}
+	return playerCommand("play", command)
 }
 
 func clampVolume(volume int) int {

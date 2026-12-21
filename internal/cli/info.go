@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"context"
-
 	"github.com/steipete/spogo/internal/app"
 	"github.com/steipete/spogo/internal/spotify"
 )
@@ -55,37 +53,25 @@ type InfoShowCmd struct{ InfoArgs }
 type InfoEpisodeCmd struct{ InfoArgs }
 
 func (cmd *InfoTrackCmd) Run(ctx *app.Context) error {
-	return runInfoLookup(ctx, cmd.ID, "track", func(cmdCtx context.Context, client spotify.API, id string) (spotify.Item, error) {
-		return client.GetTrack(cmdCtx, id)
-	})
+	return runInfoLookup(ctx, cmd.ID, "track", spotify.API.GetTrack)
 }
 
 func (cmd *InfoAlbumCmd) Run(ctx *app.Context) error {
-	return runInfoLookup(ctx, cmd.ID, "album", func(cmdCtx context.Context, client spotify.API, id string) (spotify.Item, error) {
-		return client.GetAlbum(cmdCtx, id)
-	})
+	return runInfoLookup(ctx, cmd.ID, "album", spotify.API.GetAlbum)
 }
 
 func (cmd *InfoArtistCmd) Run(ctx *app.Context) error {
-	return runInfoLookup(ctx, cmd.ID, "artist", func(cmdCtx context.Context, client spotify.API, id string) (spotify.Item, error) {
-		return client.GetArtist(cmdCtx, id)
-	})
+	return runInfoLookup(ctx, cmd.ID, "artist", spotify.API.GetArtist)
 }
 
 func (cmd *InfoPlaylistCmd) Run(ctx *app.Context) error {
-	return runInfoLookup(ctx, cmd.ID, "playlist", func(cmdCtx context.Context, client spotify.API, id string) (spotify.Item, error) {
-		return client.GetPlaylist(cmdCtx, id)
-	})
+	return runInfoLookup(ctx, cmd.ID, "playlist", spotify.API.GetPlaylist)
 }
 
 func (cmd *InfoShowCmd) Run(ctx *app.Context) error {
-	return runInfoLookup(ctx, cmd.ID, "show", func(cmdCtx context.Context, client spotify.API, id string) (spotify.Item, error) {
-		return client.GetShow(cmdCtx, id)
-	})
+	return runInfoLookup(ctx, cmd.ID, "show", spotify.API.GetShow)
 }
 
 func (cmd *InfoEpisodeCmd) Run(ctx *app.Context) error {
-	return runInfoLookup(ctx, cmd.ID, "episode", func(cmdCtx context.Context, client spotify.API, id string) (spotify.Item, error) {
-		return client.GetEpisode(cmdCtx, id)
-	})
+	return runInfoLookup(ctx, cmd.ID, "episode", spotify.API.GetEpisode)
 }

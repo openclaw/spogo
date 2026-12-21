@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stop `user history` from requesting repeated pages when Spotify returns a zero, negative or forward-moving cursor.
 - Update SweetCookie for Snap Chromium profile discovery and Safari cookie validation, refresh WebSocket, SQLite, and Go support dependencies, and use Go 1.27.5 while retaining the Go 1.26.7 source minimum.
 
 ## 0.13.3 - 2026-12-05

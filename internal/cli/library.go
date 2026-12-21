@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -84,16 +85,7 @@ type LibraryPlaylistsListCmd struct {
 }
 
 func (cmd *LibraryTracksListCmd) Run(ctx *app.Context) error {
-	client, cmdCtx, err := spotifyClient(ctx)
-	if err != nil {
-		return err
-	}
-	limit := clampLimit(cmd.Limit)
-	items, total, err := client.LibraryTracks(cmdCtx, limit, cmd.Offset)
-	if err != nil {
-		return err
-	}
-	return emitItems(ctx, items, total, nil)
+	return listLibraryPage(ctx, cmd.Limit, cmd.Offset, spotify.API.LibraryTracks)
 }
 
 func (cmd *LibraryTracksAddCmd) Run(ctx *app.Context) error {
@@ -105,16 +97,7 @@ func (cmd *LibraryTracksRemoveCmd) Run(ctx *app.Context) error {
 }
 
 func (cmd *LibraryAlbumsListCmd) Run(ctx *app.Context) error {
-	client, cmdCtx, err := spotifyClient(ctx)
-	if err != nil {
-		return err
-	}
-	limit := clampLimit(cmd.Limit)
-	items, total, err := client.LibraryAlbums(cmdCtx, limit, cmd.Offset)
-	if err != nil {
-		return err
-	}
-	return emitItems(ctx, items, total, nil)
+	return listLibraryPage(ctx, cmd.Limit, cmd.Offset, spotify.API.LibraryAlbums)
 }
 
 func (cmd *LibraryAlbumsAddCmd) Run(ctx *app.Context) error {
@@ -138,9 +121,7 @@ func (cmd *LibraryArtistsListCmd) Run(ctx *app.Context) error {
 	if err != nil {
 		return err
 	}
-	plain, human := renderItems(ctx.Output, items)
-	payload := map[string]any{"total": total, "items": items, "next_after": next}
-	return ctx.Output.Emit(payload, plain, human)
+	return emitItems(ctx, items, total, map[string]any{"next_after": next})
 }
 
 func (cmd *LibraryArtistsFollowCmd) Run(ctx *app.Context) error {
@@ -152,12 +133,15 @@ func (cmd *LibraryArtistsUnfollowCmd) Run(ctx *app.Context) error {
 }
 
 func (cmd *LibraryPlaylistsListCmd) Run(ctx *app.Context) error {
+	return listLibraryPage(ctx, cmd.Limit, cmd.Offset, spotify.API.Playlists)
+}
+
+func listLibraryPage(ctx *app.Context, limit, offset int, list func(spotify.API, context.Context, int, int) ([]spotify.Item, int, error)) error {
 	client, cmdCtx, err := spotifyClient(ctx)
 	if err != nil {
 		return err
 	}
-	limit := clampLimit(cmd.Limit)
-	items, total, err := client.Playlists(cmdCtx, limit, cmd.Offset)
+	items, total, err := list(client, cmdCtx, clampLimit(limit), offset)
 	if err != nil {
 		return err
 	}

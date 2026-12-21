@@ -10,7 +10,7 @@ Your saved tracks, albums, followed artists, and playlists — all listable, mut
 ## library tracks
 
 ```bash
-spogo library tracks list [--limit N]
+spogo library tracks list [--limit N] [--offset N]
 spogo library tracks add <id|url...>
 spogo library tracks remove <id|url...>
 ```
@@ -26,7 +26,7 @@ spogo library tracks add \
 ## library albums
 
 ```bash
-spogo library albums list [--limit N]
+spogo library albums list [--limit N] [--offset N]
 spogo library albums add <id|url...>
 spogo library albums remove <id|url...>
 ```
@@ -46,7 +46,7 @@ Listing followed artists uses Spotify's internal web-player library operation. F
 ## library playlists
 
 ```bash
-spogo library playlists list [--limit N]
+spogo library playlists list [--limit N] [--offset N]
 ```
 
 Lists one page of playlists you own or follow; use `--offset` to fetch further pages (maximum `--limit` is 50). To list **tracks** in a playlist, use `playlist tracks` below.
@@ -103,7 +103,7 @@ Playlist mutations route through Connect by default — Connect avoids the Web A
 ## playlist tracks
 
 ```bash
-spogo playlist tracks <playlist> [--limit N]
+spogo playlist tracks <playlist> [--limit N] [--offset N]
 ```
 
 Lists the items inside a playlist in order, including repeated tracks. Library listings still deduplicate entities; playlist positions are preserved:

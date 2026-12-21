@@ -46,6 +46,17 @@ func (c *ConnectClient) graphQL(ctx context.Context, operation string, variables
 	if err != nil {
 		return nil, err
 	}
+	var payload map[string]any
+	if err := c.doConnectJSON(req, auth, &payload); err != nil {
+		return nil, err
+	}
+	if err := pathfinderError(payload); err != nil {
+		return nil, err
+	}
+	return payload, nil
+}
+
+func (c *ConnectClient) doConnectJSON(req *http.Request, auth connectAuth, dest any) error {
 	applyRequestHeaders(req, requestHeaders{
 		AccessToken:   auth.AccessToken,
 		ClientToken:   auth.ClientToken,
@@ -54,26 +65,18 @@ func (c *ConnectClient) graphQL(ctx context.Context, operation string, variables
 		Language:      c.language,
 		AppPlatform:   defaultSpotifyAppPlatform,
 	})
-	client := c.searchClient
-	if client == nil {
-		client = c.client
-	}
-	resp, err := client.Do(req)
+	resp, err := c.client.Do(req)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, apiErrorFromResponse(resp)
+		return apiErrorFromResponse(resp)
 	}
-	var payload map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, err
+	if dest == nil {
+		return nil
 	}
-	if err := pathfinderError(payload); err != nil {
-		return nil, err
-	}
-	return payload, nil
+	return json.NewDecoder(resp.Body).Decode(dest)
 }
 
 func pathfinderError(payload map[string]any) error {

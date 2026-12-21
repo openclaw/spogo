@@ -591,22 +591,16 @@ func TestConnectQueueHydratesSparseTracksWithBoundedConcurrency(t *testing.T) {
 			"next_tracks": next,
 		},
 	}
-	var active, maximum, lookups atomic.Int32
+	var lookups atomic.Int32
+	enter := requestOverlap(t, queueHydrationConcurrency)
 	transport := roundTripperFunc(func(req *http.Request) (*http.Response, error) {
 		switch {
 		case req.Method == http.MethodPut && strings.Contains(req.URL.Path, "/devices/hobs_"):
 			return jsonResponse(http.StatusOK, statePayload), nil
 		case req.URL.Host == "api-partner.spotify.com" && req.URL.Query().Get("operationName") == "getTrack":
 			lookups.Add(1)
-			current := active.Add(1)
-			for {
-				previous := maximum.Load()
-				if current <= previous || maximum.CompareAndSwap(previous, current) {
-					break
-				}
-			}
-			time.Sleep(5 * time.Millisecond)
-			active.Add(-1)
+			leave := enter()
+			defer leave()
 			var variables map[string]any
 			if err := json.Unmarshal([]byte(req.URL.Query().Get("variables")), &variables); err != nil {
 				t.Errorf("decode track variables: %v", err)
@@ -658,8 +652,5 @@ func TestConnectQueueHydratesSparseTracksWithBoundedConcurrency(t *testing.T) {
 	}
 	if got := lookups.Load(); got != queuedCount {
 		t.Fatalf("internal GraphQL lookups = %d, want %d", got, queuedCount)
-	}
-	if got := maximum.Load(); got <= 1 || got > queueHydrationConcurrency {
-		t.Fatalf("maximum queue hydration concurrency = %d, want between 2 and %d", got, queueHydrationConcurrency)
 	}
 }

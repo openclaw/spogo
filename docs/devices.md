@@ -44,12 +44,12 @@ To consistently select a device for subsequent controls, use `device set` first.
 
 ## Default device
 
-Set a per-shell default with the env var:
+Set a default selector for the shell. Use the Web API to target an individual command when another device is already active.
 
 ```bash
 export SPOGO_DEVICE="Kitchen"
-spogo play spotify:track:...           # goes to Kitchen
-spogo play spotify:track:... --device "Phone"   # overrides
+spogo --engine web play spotify:track:...
+spogo --engine web play spotify:track:... --device "Phone"
 ```
 
 ## Discovery tips

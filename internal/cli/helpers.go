@@ -9,20 +9,15 @@ import (
 	"github.com/steipete/spogo/internal/spotify"
 )
 
-type itemLookup func(context.Context, spotify.API, string) (spotify.Item, error)
-
 func spotifyClient(ctx *app.Context) (spotify.API, context.Context, error) {
 	if ctx == nil {
 		return nil, context.Background(), errors.New("nil context")
 	}
 	client, err := ctx.Spotify()
-	if err != nil {
-		return nil, ctx.CommandContext(), err
-	}
-	return client, ctx.CommandContext(), nil
+	return client, ctx.CommandContext(), err
 }
 
-func runInfoLookup(ctx *app.Context, input string, kind string, lookup itemLookup) error {
+func runInfoLookup(ctx *app.Context, input, kind string, lookup func(spotify.API, context.Context, string) (spotify.Item, error)) error {
 	client, cmdCtx, err := spotifyClient(ctx)
 	if err != nil {
 		return err
@@ -31,7 +26,7 @@ func runInfoLookup(ctx *app.Context, input string, kind string, lookup itemLooku
 	if err != nil {
 		return err
 	}
-	item, err := lookup(cmdCtx, client, res.ID)
+	item, err := lookup(client, cmdCtx, res.ID)
 	if err != nil {
 		return err
 	}

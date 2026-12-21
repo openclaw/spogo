@@ -2,30 +2,19 @@ package spotify
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 )
 
 func collectItemsByKind(value any, kind string) []Item {
 	items := []Item{}
-	visitItems(value, kind, &items)
+	walkMap(value, func(entry map[string]any) {
+		if item, ok := extractItem(entry, kind); ok {
+			items = append(items, item)
+		}
+	})
 	return items
-}
-
-func visitItems(value any, kind string, items *[]Item) {
-	switch typed := value.(type) {
-	case map[string]any:
-		if item, ok := extractItem(typed, kind); ok {
-			*items = append(*items, item)
-		}
-		for _, child := range typed {
-			visitItems(child, kind, items)
-		}
-	case []any:
-		for _, child := range typed {
-			visitItems(child, kind, items)
-		}
-	}
 }
 
 func extractItem(value any, kind string) (Item, bool) {
@@ -35,7 +24,10 @@ func extractItem(value any, kind string) (Item, bool) {
 	}
 	if data, ok := m["data"].(map[string]any); ok {
 		if uri := getString(m, "_uri"); uri != "" && getString(data, "uri") == "" {
-			data = copyEntityWithURI(data, uri)
+			withURI := map[string]any{}
+			maps.Copy(withURI, data)
+			withURI["uri"] = uri
+			data = withURI
 		}
 		m = data
 	}
@@ -150,15 +142,6 @@ func extractItem(value any, kind string) (Item, bool) {
 		getNestedInt(m, "followers", "total"),
 	)
 	return item, true
-}
-
-func copyEntityWithURI(entity map[string]any, uri string) map[string]any {
-	copy := make(map[string]any, len(entity)+1)
-	for key, value := range entity {
-		copy[key] = value
-	}
-	copy["uri"] = uri
-	return copy
 }
 
 func firstPositiveInt(values ...int) int {

@@ -187,36 +187,25 @@ func (c *Config) SetProfile(name string, profile Profile) {
 }
 
 func CookiePath(configPath, profile string) string {
-	if profile == "" {
-		profile = DefaultProfile
-	}
-	if configPath == "" {
-		return ""
-	}
-	base := filepath.Dir(configPath)
-	return filepath.Join(base, "cookies", profileFilename(profile))
+	return profilePath(configPath, "cookies", profile)
 }
 
 func CachePath(configPath, profile string) string {
-	if profile == "" {
-		profile = DefaultProfile
-	}
-	if configPath == "" {
-		return ""
-	}
-	base := filepath.Dir(configPath)
-	return filepath.Join(base, "cache", profileFilename(profile))
+	return profilePath(configPath, "cache", profile)
 }
 
 func OAuthTokenPath(configPath, profile string) string {
-	if profile == "" {
-		profile = DefaultProfile
-	}
+	return profilePath(configPath, "oauth", profile)
+}
+
+func profilePath(configPath, dir, profile string) string {
 	if configPath == "" {
 		return ""
 	}
-	base := filepath.Dir(configPath)
-	return filepath.Join(base, "oauth", profileFilename(profile))
+	if profile == "" {
+		profile = DefaultProfile
+	}
+	return filepath.Join(filepath.Dir(configPath), dir, profileFilename(profile))
 }
 
 func profileFilename(profile string) string {
