@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.13.4 - 2026-12-21
+
+**Highlights:** Fix repeated requests in `user history` and ship Go 1.27.5 security fixes for JSON, MIME, and HTTP handling.
 
 - Stop `user history` from requesting repeated pages when Spotify returns a zero, negative or forward-moving cursor.
 - Update SweetCookie for Snap Chromium profile discovery and Safari cookie validation, refresh WebSocket, SQLite, and Go support dependencies, and use Go 1.27.5 while retaining the Go 1.26.7 source minimum.
+- Build the documentation with Node.js 26.15.1 to address CVE-2026-143945. (#104)
 
 ## 0.13.3 - 2026-12-05
 
