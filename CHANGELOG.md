@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.14.1 - 2026-12-22
+
+**Highlights:** An empty value from an unset shell variable could pause or play music on the wrong device or clear the default profile. spogo now reports an error before taking action. Explicit string flags still override empty environment settings. (#113, #114)
 
 - Reject blank command arguments and flag values before falling back to the active device, default profile, or unfiltered results. Omit optional flags to use the defaults. Explicit string flags still override empty environment defaults.
 - Keep authentication and command tables readable on narrow phone screens.
