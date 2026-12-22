@@ -239,6 +239,12 @@ body:not(.home) .doc>h1:first-child{display:none}
   main{padding:60px 14px 48px}
   .doc pre{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}
   .home-install{flex-wrap:wrap}
+  .doc table{font-size:.85em}
+  .doc th,.doc td{padding:8px 5px}
+  .doc td code{padding-inline:.2em}
+}
+@media(max-width:359px){
+  .doc table{overflow-wrap:anywhere}
 }
 `;
 }
