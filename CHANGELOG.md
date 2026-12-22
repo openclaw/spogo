@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.14.0 - 2026-12-21
 
 **Highlights:** Stream playback changes with `spogo watch`. The optional local journal uses an experimental NDJSON format and stays off by default.
