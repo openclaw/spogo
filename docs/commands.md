@@ -11,7 +11,7 @@ For deeper guides, see [Auth](auth.md), [Playback](playback.md), [Library](libra
 
 ## Global flags
 
-Global flags apply to every command. Omit a flag to use its default. An explicitly empty or whitespace-only value (for example, `--device "$speaker"` when `speaker` is unset) fails with exit code 2 before spogo opens the profile. The same rule applies to positional targets. Use `spogo play` with no item to resume playback.
+Global flags apply to every command. Omit a flag to use its default. An explicitly empty or whitespace-only value (for example, `--device "$speaker"` when `speaker` is unset) fails with exit code 2 before spogo opens the profile. The same rule applies to positional targets. For string options, a nonblank flag overrides an empty environment variable. Otherwise, unset the empty variable, including for timeouts and booleans. Use `spogo play` with no item to resume playback.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |

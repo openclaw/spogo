@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Reject blank command arguments and flag values before falling back to the active device, default profile, or unfiltered results. Omit optional values to use the defaults.
+- Reject blank command arguments and flag values before falling back to the active device, default profile, or unfiltered results. Omit optional flags to use the defaults. Explicit string flags still override empty environment defaults.
 - Keep authentication and command tables readable on narrow phone screens.
 
 ## 0.14.0 - 2026-12-21

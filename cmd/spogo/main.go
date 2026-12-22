@@ -86,7 +86,10 @@ func nonBlankString(ctx *kong.DecodeContext, target reflect.Value) error {
 	if err := ctx.Scan.PopValueInto("string", &value); err != nil {
 		return err
 	}
-	if strings.TrimSpace(value) == "" {
+	// Kong parses flags first, then decodes environment defaults into the
+	// field itself. Only an already set flag can supersede a blank default.
+	overriddenDefault := target == ctx.Value.Target && ctx.Value.Set
+	if !overriddenDefault && strings.TrimSpace(value) == "" {
 		return fmt.Errorf("value must not be blank")
 	}
 	target.SetString(value)
