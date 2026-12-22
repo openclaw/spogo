@@ -275,3 +275,24 @@ func TestBlankConfigIsNotOmission(t *testing.T) {
 		}
 	}
 }
+
+func TestExplicitFlagsOverrideEmptyEnvironment(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("SPOGO_DEVICE", "")
+	t.Setenv("SPOGO_MARKET", "")
+	t.Setenv("SPOGO_PROFILE", "")
+	var out, stderr bytes.Buffer
+	args := []string{"--config", filepath.Join(t.TempDir(), "config.toml"), "--device", "Kitchen", "--profile", "guest", "--market", "US", "auth", "oauth", "status", "--json"}
+	if code := run(args, &out, &stderr); code != 0 || stderr.Len() != 0 || !strings.Contains(out.String(), "guest.json") {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, out.String(), stderr.String())
+	}
+}
+
+func TestBlankEnvironmentWithoutOverrideFails(t *testing.T) {
+	t.Setenv("SPOGO_PROFILE", "  ")
+	var out, stderr bytes.Buffer
+	args := []string{"--config", filepath.Join(t.TempDir(), "config.toml"), "auth", "oauth", "status"}
+	if code := run(args, &out, &stderr); code != 2 || out.Len() != 0 || !strings.Contains(stderr.String(), "--profile") {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, out.String(), stderr.String())
+	}
+}
