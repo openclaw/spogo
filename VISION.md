@@ -50,3 +50,11 @@ New default behavior, engines, persistent data formats, credential flows, or
 security/privacy policy require an explicit product decision. User-visible
 changes need docs, changelog coverage, regression tests where practical, and
 proof against the built CLI before release.
+
+## Playback journal decision
+
+We accept an experimental, versioned NDJSON format for the [playback
+journal](docs/playback.md#watch). Each observation and successful command
+record carries an integer `schema_version`, starting at `1`. Recording is
+off by default. Files must be owner-only, private or unknown-privacy sessions
+are skipped, and spogo never uploads the journal.
