@@ -47,7 +47,6 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            go: '1.27.5'
             toolchain: go1.27.5
             binary: spogo-ci
           - os: xcode-27
@@ -66,7 +65,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ matrix.go }}
           go-version-file: go.mod
       - run: go test ./...
       - name: Built CLI smoke

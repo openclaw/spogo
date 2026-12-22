@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Reject blank command arguments and flag values before falling back to the active device, default profile, or unfiltered results. Omit optional values to use the defaults.
+- Keep authentication and command tables readable on narrow phone screens.
+
 ## 0.14.0 - 2026-12-21
 
 **Highlights:** Stream playback changes with `spogo watch`. The optional local journal uses an experimental NDJSON format and stays off by default.

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
+	"strings"
 
 	"github.com/alecthomas/kong"
 	"github.com/steipete/spogo/internal/app"
@@ -22,6 +24,7 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 	parser, err := kong.New(
 		command,
 		kong.Name("spogo"),
+		kong.TypeMapper(reflect.TypeFor[string](), kong.MapperFunc(nonBlankString)),
 		kong.Description("Spotify power CLI using browser cookies or official OAuth."),
 		kong.UsageOnError(),
 		kong.Writers(out, errOut),
@@ -74,4 +77,18 @@ func run(args []string, out io.Writer, errOut io.Writer) int {
 		return app.ExitCode(err)
 	}
 	return 0
+}
+
+// Omitted options can select a default profile or device. An explicit blank
+// must fail before configuration or any command side effects.
+func nonBlankString(ctx *kong.DecodeContext, target reflect.Value) error {
+	var value string
+	if err := ctx.Scan.PopValueInto("string", &value); err != nil {
+		return err
+	}
+	if strings.TrimSpace(value) == "" {
+		return fmt.Errorf("value must not be blank")
+	}
+	target.SetString(value)
+	return nil
 }

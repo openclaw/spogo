@@ -244,3 +244,34 @@ func TestMain(t *testing.T) {
 		t.Fatalf("expected 0, got %d", got)
 	}
 }
+
+func TestBlankSelectorsFailBeforeConfig(t *testing.T) {
+	bad := filepath.Join(t.TempDir(), "broken.toml")
+	if err := os.WriteFile(bad, []byte("bad=\""), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, cmd := range []string{
+		"status --device", "pause --device", "auth oauth clear --profile",
+		"auth import --browser-profile", "auth paste --cookie-path",
+		"library artists list --after", "user history --period", "watch --log",
+		"play --type", "playlist remove abc", "device set", "play",
+	} {
+		for _, blank := range []string{"", " \t"} {
+			args := append([]string{"--config", bad}, strings.Fields(cmd)...)
+			var out, stderr bytes.Buffer
+			if code := run(append(args, blank), &out, &stderr); code != 2 || out.Len() != 0 || !strings.Contains(stderr.String(), "blank") {
+				t.Errorf("%s %q: exit %d, stdout %q, stderr %q", cmd, blank, code, out.String(), stderr.String())
+			}
+		}
+	}
+}
+
+func TestBlankConfigIsNotOmission(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for _, args := range [][]string{{"--config=", "auth", "oauth", "status"}, {"--config", "  ", "auth", "oauth", "status"}, {"auth", "oauth", "status", "--config"}} {
+		var out, stderr bytes.Buffer
+		if code := run(args, &out, &stderr); code != 2 || !strings.Contains(stderr.String(), "--config") || out.Len() != 0 {
+			t.Errorf("%q: exit %d, stdout %q, stderr %q", args, code, out.String(), stderr.String())
+		}
+	}
+}
