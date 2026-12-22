@@ -101,6 +101,7 @@ type searchContainer struct {
 }
 
 type playbackResponse struct {
+	TimestampMS  int64      `json:"timestamp"`
 	IsPlaying    bool       `json:"is_playing"`
 	ProgressMS   int        `json:"progress_ms"`
 	ShuffleState bool       `json:"shuffle_state"`
@@ -110,12 +111,13 @@ type playbackResponse struct {
 }
 
 type deviceItem struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Type       string `json:"type"`
-	Volume     int    `json:"volume_percent"`
-	Active     bool   `json:"is_active"`
-	Restricted bool   `json:"is_restricted"`
+	PrivateSession *bool  `json:"is_private_session"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	Type           string `json:"type"`
+	Volume         int    `json:"volume_percent"`
+	Active         bool   `json:"is_active"`
+	Restricted     bool   `json:"is_restricted"`
 }
 
 type deviceResponse struct {

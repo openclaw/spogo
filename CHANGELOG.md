@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Watch playback changes with `spogo watch` and opt into an experimental, versioned local journal of observations and successful controls. Private sessions are skipped. (#100)
 - Wait seven days before Dependabot proposes new Go module and GitHub Actions versions.
 
 ## 0.13.4 - 2026-12-21
