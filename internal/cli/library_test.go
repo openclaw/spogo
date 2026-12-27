@@ -258,3 +258,27 @@ func TestLibraryPlaylistsListCmdError(t *testing.T) {
 		t.Fatalf("expected error")
 	}
 }
+
+func TestLibraryPlaylistsListCmdPassesLimitAndOffset(t *testing.T) {
+	ctx, _, _ := testutil.NewTestContext(t, output.FormatPlain)
+	var gotLimit, gotOffset int
+	mock := &testutil.SpotifyMock{
+		PlaylistsFn: func(ctx context.Context, limit int, offset int) ([]spotify.Item, int, error) {
+			gotLimit, gotOffset = limit, offset
+			return nil, 0, nil
+		},
+	}
+	ctx.SetSpotify(mock)
+	if err := (&LibraryPlaylistsListCmd{Limit: 200, Offset: 7}).Run(ctx); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if gotLimit != 200 || gotOffset != 7 {
+		t.Fatalf("limit=%d offset=%d, want 200/7", gotLimit, gotOffset)
+	}
+	if err := (&LibraryPlaylistsListCmd{Limit: 0}).Run(ctx); err != nil {
+		t.Fatalf("run all: %v", err)
+	}
+	if gotLimit != 0 {
+		t.Fatalf("limit=%d, want 0 (all)", gotLimit)
+	}
+}

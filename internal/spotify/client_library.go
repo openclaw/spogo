@@ -68,18 +68,39 @@ func (c *Client) modifyLibrary(ctx context.Context, uris []string, method string
 }
 
 func (c *Client) Playlists(ctx context.Context, limit, offset int) ([]Item, int, error) {
-	params := url.Values{}
-	params.Set("limit", fmt.Sprint(limit))
-	params.Set("offset", fmt.Sprint(offset))
-	var raw playlistListResponse
-	if err := c.get(ctx, "/me/playlists", params, &raw); err != nil {
-		return nil, 0, err
+	const maxPage = 50
+	wantAll := limit <= 0
+	pageSize := limit
+	if wantAll || pageSize > maxPage {
+		pageSize = maxPage
 	}
-	items := make([]Item, 0, len(raw.Items))
-	for _, item := range raw.Items {
-		items = append(items, mapPlaylist(item))
+	items := make([]Item, 0, pageSize)
+	total := 0
+	for {
+		params := url.Values{}
+		params.Set("limit", fmt.Sprint(pageSize))
+		params.Set("offset", fmt.Sprint(offset))
+		var raw playlistListResponse
+		if err := c.get(ctx, "/me/playlists", params, &raw); err != nil {
+			if len(items) > 0 {
+				break
+			}
+			return nil, 0, err
+		}
+		total = raw.Total
+		for _, item := range raw.Items {
+			items = append(items, mapPlaylist(item))
+		}
+		offset += len(raw.Items)
+		if !wantAll && len(items) >= limit {
+			items = items[:limit]
+			break
+		}
+		if len(raw.Items) < pageSize || offset >= total {
+			break
+		}
 	}
-	return items, raw.Total, nil
+	return items, total, nil
 }
 
 func (c *Client) FollowedArtists(ctx context.Context, limit int, after string) ([]Item, int, string, error) {

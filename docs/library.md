@@ -49,7 +49,7 @@ Listing followed artists uses Spotify's internal web-player library operation. F
 spogo library playlists list [--limit N] [--offset N]
 ```
 
-Lists one page of playlists you own or follow; use `--offset` to fetch further pages (maximum `--limit` is 50). To list **tracks** in a playlist, use `playlist tracks` below.
+Lists playlists you own or follow, including playlists stored in library folders. Results are paged internally up to `--limit` (default 50); pass `--limit 0` to list every playlist. Spotify returns library entries in pages of at most 50, so large limits make multiple requests. Use `--offset` to skip library entries. To list **tracks** in a playlist, use `playlist tracks` below.
 
 The default Connect engine does not receive per-playlist track counts from Spotify. Its plain output reports `0` when the count is unknown, and JSON omits `total_tracks`; neither proves the playlist is empty. Use `spogo --engine web library playlists list` for counts where Spotify makes them available, subject to Web API rate limits.
 

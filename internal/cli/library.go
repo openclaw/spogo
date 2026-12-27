@@ -80,7 +80,7 @@ type LibraryArtistsUnfollowCmd struct {
 }
 
 type LibraryPlaylistsListCmd struct {
-	Limit  int `help:"Limit results." default:"50"`
+	Limit  int `help:"Limit results (0 = all)." default:"50"`
 	Offset int `help:"Offset results." default:"0"`
 }
 
@@ -133,7 +133,15 @@ func (cmd *LibraryArtistsUnfollowCmd) Run(ctx *app.Context) error {
 }
 
 func (cmd *LibraryPlaylistsListCmd) Run(ctx *app.Context) error {
-	return listLibraryPage(ctx, cmd.Limit, cmd.Offset, spotify.API.Playlists)
+	client, cmdCtx, err := spotifyClient(ctx)
+	if err != nil {
+		return err
+	}
+	items, total, err := client.Playlists(cmdCtx, cmd.Limit, cmd.Offset)
+	if err != nil {
+		return err
+	}
+	return emitItems(ctx, items, total, nil)
 }
 
 func listLibraryPage(ctx *app.Context, limit, offset int, list func(spotify.API, context.Context, int, int) ([]spotify.Item, int, error)) error {
