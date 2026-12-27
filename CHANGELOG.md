@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Include playlists stored inside library folders in `spogo library playlists list` by flattening the internal library listing, and page through results when `--limit` exceeds Spotify's 50-entry page size (`--limit 0` lists all playlists).
+
 ## 0.14.1 - 2026-12-22
 
 **Highlights:** An empty value from an unset shell variable could pause or play music on the wrong device or clear the default profile. spogo now reports an error before taking action. Explicit string flags still override empty environment settings. (#113, #114)

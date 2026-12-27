@@ -6,12 +6,52 @@ import (
 )
 
 func (c *ConnectClient) playlists(ctx context.Context, limit, offset int) ([]Item, int, error) {
-	payload, err := c.graphQL(ctx, "libraryV3", libraryV3Variables("Playlists", normalizeLibraryLimit(limit), offset))
-	if err != nil {
-		return nil, 0, err
+	const maxPage = 50
+	pageSize := normalizeLibraryLimit(limit)
+	if pageSize > maxPage {
+		pageSize = maxPage
 	}
-	items, total := extractLibraryV3Items(payload, "playlist")
+	wantAll := limit <= 0
+	items := make([]Item, 0, pageSize)
+	total := 0
+	rawOffset := offset
+	for {
+		payload, err := c.graphQL(ctx, "libraryV3", libraryV3Variables("Playlists", pageSize, rawOffset))
+		if err != nil {
+			if len(items) > 0 {
+				break
+			}
+			return nil, 0, err
+		}
+		pageItems, pageTotal := extractLibraryV3Items(payload, "playlist")
+		if pageTotal > 0 {
+			total = pageTotal
+		}
+		items = append(items, pageItems...)
+		rawCount := libraryV3RawItemCount(payload)
+		rawOffset += rawCount
+		if !wantAll && len(items) >= limit {
+			items = items[:limit]
+			break
+		}
+		if rawCount < pageSize || rawCount == 0 || rawOffset >= total {
+			break
+		}
+	}
+	items = dedupeCollectionItems(items)
+	if wantAll {
+		total = len(items)
+	}
 	return items, total, nil
+}
+
+func libraryV3RawItemCount(payload map[string]any) int {
+	lib, ok := getMap(payload, "data", "me", "libraryV3")
+	if !ok {
+		return 0
+	}
+	raw, _ := lib["items"].([]any)
+	return len(raw)
 }
 
 func (c *ConnectClient) playlistTracks(ctx context.Context, id string, limit, offset int) ([]Item, int, error) {
@@ -108,10 +148,10 @@ func libraryV3Variables(filter string, limit, offset int) map[string]any {
 		"features":                     []any{},
 		"limit":                        limit,
 		"offset":                       offset,
-		"flatten":                      false,
+		"flatten":                      true,
 		"expandedFolders":              []any{},
 		"folderUri":                    nil,
-		"includeFoldersWhenFlattening": true,
+		"includeFoldersWhenFlattening": false,
 		"withCuration":                 false,
 	}
 }
