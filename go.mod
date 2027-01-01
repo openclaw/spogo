@@ -13,7 +13,7 @@ require (
 	github.com/jotaen/kong-completion v0.0.15
 	github.com/mattn/go-isatty v0.0.24
 	github.com/pelletier/go-toml/v2 v2.4.3
-	github.com/steipete/sweetcookie v0.2.0
+	github.com/steipete/sweetcookie v0.3.1
 	golang.org/x/sys v0.51.0
 	mvdan.cc/gofumpt v0.12.0
 )
